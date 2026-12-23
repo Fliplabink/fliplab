@@ -11,7 +11,7 @@ export const brand = {
   tagline: "The token your AI agent spends on compute.",
   cli: { command: "infer" },
   domain: process.env.NEXT_PUBLIC_SITE_URL ?? "",
-  links: { x: "https://x.com/fliplabink", github: "", docs: "/docs", paper: "/whitepaper", paperPdf: "/fliplab-whitepaper.pdf" },
+  links: { x: "https://x.com/fliplabink", github: "https://github.com/Fliplabink/fliplab", docs: "/docs", paper: "/whitepaper", paperPdf: "/fliplab-whitepaper.pdf" },
   logo: { mark: "/brand/mark.svg", icon: "/brand/icon.svg", apple: "/brand/apple-icon.png", image: "/brand/logo.png", og: "/brand/og.png" },
   theme: {
     bg: "#030602",

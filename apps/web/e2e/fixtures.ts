@@ -11,10 +11,12 @@ export async function useWallet(page: Page, w: Pick<Wallet, "key">) {
     localStorage.setItem("infer.wallet.recentConnectorId", '"demoWallet"');
   }, w.key);
 }
+/** For a contrast finding: the colours that were compared. */
+const colours = (checks: { data?: { fgColor?: string; bgColor?: string; contrastRatio?: number } | null }[]) => checks.map(({ data: d }) => (d?.fgColor ? ` (${d.fgColor} on ${d.bgColor}, ${d.contrastRatio})` : "")).join("");
 export async function noAxeIssues(page: Page, where: string) {
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   const bad = r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  expect.soft(bad.map((v) => `${where}: ${v.id}, ${v.nodes.map((n) => n.target.join(" ")).slice(0, 5).join(" | ")}`)).toEqual([]);
+  expect.soft(bad.map((v) => `${where}: ${v.id}, ${v.nodes.map((n) => n.target.join(" ") + colours(n.any)).slice(0, 5).join(" | ")}`)).toEqual([]);
 }
 /** Waits for the confirmed line of the transaction status with this label. */
 export const confirmed = (page: Page, label: string) => expect(page.getByRole("status").filter({ hasText: label }).filter({ hasText: /confirmed/i }).first()).toBeVisible({ timeout: 45_000 });
