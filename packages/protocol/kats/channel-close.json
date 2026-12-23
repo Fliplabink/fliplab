@@ -1,0 +1,20 @@
+{
+  "chainId": 31337,
+  "verifyingContract": "0x2df3e7ed304d21c6d6fdeb6c3a49d005cd347f8f",
+  "channelId": "0x2ce1b92b1ac635d70ac1b0ecb8541d5559e52c29759a90ca22f11f3f5291bfaa",
+  "nonce": "3",
+  "cumulativeAmount": "5000000000000000001",
+  "result": {
+    "transcriptRoot": "0x92df99b1b15daa02b2601e39800d18fa36e713c8a27b45f68392865a9421fc69",
+    "fingerprintCommitment": "0xa25572397d75154f57599f1f73bcc295e3a0abe223340905131ff3a5ae22d981",
+    "evidenceHash": "0x9e64d13100d27ec0997a986cde62c9667db0d27d2e614699771fdc84aa05d1e1",
+    "turns": 7,
+    "inputTokens": 123456,
+    "outputTokens": 7890,
+    "flopsUsed": "123456789012345678901234567890"
+  },
+  "resultHash": "0x7883a31bf05fdaff4926e8dd2f9954023f9b3c56202144475a17f8c5a42723d2",
+  "digest": "0xdb7f1af870b2d2cd94098e9b0688fd6ed714445633df376108e6271bb7f1f447",
+  "signer": "0x33925325bffd471b10a6aca41488dab6e6a3d4e9",
+  "signature": "0x145fd4dd4af07712d9553614661d029542511886102fbdcdd4d31aecd2f5f16e1abbcd1069e01d845e5745ece7cf609dcf4f2e4275f5c57ab34c919b13eb8cf31b"
+}

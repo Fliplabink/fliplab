@@ -1,0 +1,55 @@
+{
+  "epoch": 12,
+  "root": "0x67631b96e30e8ac88811025bed020eb78970e9a02374c39073fb053b788c85fa",
+  "total": "15000000000000000010",
+  "claims": [
+    {
+      "account": "0x3d2596d45960747cf8187be7331cccddfb9674fa",
+      "amount": "1000000000000000000",
+      "leaf": "0x08a1cfc28e24160bf38027e09801f8ef9d75774ae8adae6715dc4b2866fa659f",
+      "proof": [
+        "0x93c66f86ed584ad3bd18a1a111d55dbfbd34fa4c88bef65ab7cad17d9260d7b0",
+        "0xb16ff5807c606b6edf9cf53160974847b5984a9b3aa4b63d95783b6550be7c32",
+        "0xea6f53092c992a136374594eed93358193937f9338b92157b4164cbad5ba8b8a"
+      ]
+    },
+    {
+      "account": "0xc6bafea622e33c4152af95a9c6573c0b401765fb",
+      "amount": "2000000000000000001",
+      "leaf": "0x30dde8268e0996775a7fe9628bbb73bee777a2b9f18eda5f4633895dbdafa70a",
+      "proof": [
+        "0xe076454e4082b276909e31fd9f4982a7b3a6bc3a7b25fa389e0b03706e4de60a",
+        "0xb16ff5807c606b6edf9cf53160974847b5984a9b3aa4b63d95783b6550be7c32",
+        "0xea6f53092c992a136374594eed93358193937f9338b92157b4164cbad5ba8b8a"
+      ]
+    },
+    {
+      "account": "0xc8fd8ff052a1bd1829c841a19d0a6e5b4d040e5b",
+      "amount": "4000000000000000003",
+      "leaf": "0xdc18bd922abdd08b45b22162332136c646f1a8f728c8698b8203c777a4bea0d2",
+      "proof": [
+        "0x2e7a1dacafca0c47bc48a77dd83305146fc14e503bd9173348f601bc92177f5a",
+        "0xc75474fbcc775b718b5567c05fc0eed0d2f847b1f8fd1295efba5bced9746eee",
+        "0xea6f53092c992a136374594eed93358193937f9338b92157b4164cbad5ba8b8a"
+      ]
+    },
+    {
+      "account": "0xd3f0a0fd73fb3cf159b3d2fc72359e923c704163",
+      "amount": "3000000000000000002",
+      "leaf": "0x940903a145e1966e4011957f1afdeabc4ba1694823c7b4d79182439e3567d935",
+      "proof": [
+        "0x242c5ab3010acd001cbfa27baa96ece98f498dd22a16fee3c8dc0cfe9a55fd42",
+        "0xc75474fbcc775b718b5567c05fc0eed0d2f847b1f8fd1295efba5bced9746eee",
+        "0xea6f53092c992a136374594eed93358193937f9338b92157b4164cbad5ba8b8a"
+      ]
+    },
+    {
+      "account": "0xf1f393c8f47dfa21139cd82692326fff251e9b24",
+      "amount": "5000000000000000004",
+      "leaf": "0xf2efac1295ccc828391ee35cbb244b9d15f399b3837a8e1b203ce4aee75ce796",
+      "proof": [
+        "0x11957afcba898e3b58aa5d52ddf5d31f4b24af47db1c21621542b2299a295706"
+      ]
+    }
+  ]
+}

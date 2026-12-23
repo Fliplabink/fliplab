@@ -1,0 +1,16 @@
+{
+  "chainId": 31337,
+  "verifyingContract": "0x2df3e7ed304d21c6d6fdeb6c3a49d005cd347f8f",
+  "verdict": {
+    "disputeId": "0x5b9b04b073172ee64bbe81bda599d423b938049df41538cfc93e650bb869c5c8",
+    "workId": "0x2ce1b92b1ac635d70ac1b0ecb8541d5559e52c29759a90ca22f11f3f5291bfaa",
+    "turnIndex": 2,
+    "verdict": 1,
+    "round": 0,
+    "evidenceHash": "0x9e64d13100d27ec0997a986cde62c9667db0d27d2e614699771fdc84aa05d1e1",
+    "reasonHash": "0x80f99712decaf2ff7cb182d3737968672fdd724e1bd848851cb74a5180c6b4b6"
+  },
+  "digest": "0x7c87304119e240bb4417a47e7dc2de56038d8e464813aea9fd2cc092fb56167e",
+  "signer": "0x33925325bffd471b10a6aca41488dab6e6a3d4e9",
+  "signature": "0xda5ca6ead50889c73d3f830e9f428df0927d7d2229253a15366245ed99d5ed0108fa7444086cd59ab8725d5614e4f855727672eb7f104de19a55ec0a2feab6511c"
+}

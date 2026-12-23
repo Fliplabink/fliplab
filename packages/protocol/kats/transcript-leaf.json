@@ -1,0 +1,139 @@
+{
+  "cases": [
+    {
+      "entry": {
+        "sessionId": "0x453dda372702f5d6a47c680866389fe49f568a9a4dd44544c44ea492cbda8374",
+        "turnIndex": 0,
+        "requestHash": "0x84f755feb2d0c8ecfadeb8690ea745f3e5b22d76d96dcf63cec12f690f6a8766",
+        "responseHash": "0x8bb0312e1be1f9b9312da481a5db4efef7f9fab039abb100b8bf699e2bc3bca2",
+        "fingerprintHash": "0x75a4d8891223e3886d72964ba8c469b11daef9606a50ecb79fb6f79181a59bba",
+        "inputTokens": 100,
+        "outputTokens": 20,
+        "cumulativeAmount": "1234567890123456789",
+        "miner": "0x5e37eece624c87830d4256989786500a6147e538",
+        "agent": "0x5be1c48120492882fff120ea56abca1e7c6a6ece"
+      },
+      "leaf": "0xabe878be325ddf536a5ab0ada9f43c7f78be1b269c5ca2a29b81879065c61870"
+    },
+    {
+      "entry": {
+        "sessionId": "0x453dda372702f5d6a47c680866389fe49f568a9a4dd44544c44ea492cbda8374",
+        "turnIndex": 1,
+        "requestHash": "0xbb039d8064b71492e328682b59e17b68b3e52805aeb7bf3e21aa7d52d787a9ba",
+        "responseHash": "0x8cde83627144f9aa5212c08246194b2f4cd9f80568ab12ea6c6c2d1b7d97a8dd",
+        "fingerprintHash": "0x686e7410eade3860ee16d37513dc9f75afbdc000baec75e0fae1545591443673",
+        "inputTokens": 137,
+        "outputTokens": 31,
+        "cumulativeAmount": "2469135780246913578",
+        "miner": "0x5e37eece624c87830d4256989786500a6147e538",
+        "agent": "0x5be1c48120492882fff120ea56abca1e7c6a6ece"
+      },
+      "leaf": "0xc0fb3b48e432f5eb4456e99aeff42a16bcb7ae3d4c1f110a6e6af58e6a5a0ae2"
+    },
+    {
+      "entry": {
+        "sessionId": "0x453dda372702f5d6a47c680866389fe49f568a9a4dd44544c44ea492cbda8374",
+        "turnIndex": 2,
+        "requestHash": "0xc2b97827e55cf98c10986cef243b8c962ddaf72ef9bf727986acb4430c2bd8fc",
+        "responseHash": "0x8abcadaa22cd01ccf0d58cdae8cc06d405a3704ec547a4dcd67a54386a2b6a23",
+        "fingerprintHash": "0xcde1982199f6701deda1501cd32b69accacf9c3159f6d128b4050e031ac68406",
+        "inputTokens": 174,
+        "outputTokens": 42,
+        "cumulativeAmount": "3703703670370370367",
+        "miner": "0x5e37eece624c87830d4256989786500a6147e538",
+        "agent": "0x5be1c48120492882fff120ea56abca1e7c6a6ece"
+      },
+      "leaf": "0xf3e644463fc7653989c1e587c963cfd77923f48627f74431569e6659fe45432d"
+    },
+    {
+      "entry": {
+        "sessionId": "0x453dda372702f5d6a47c680866389fe49f568a9a4dd44544c44ea492cbda8374",
+        "turnIndex": 3,
+        "requestHash": "0x03c0f3d626f4b2c6349da417f07464a509b152569b347a25c044761167baa601",
+        "responseHash": "0xee03aa8bc934f5c1c78a74cbd7e3a859434672bb91b93201bf8c967f92296f29",
+        "fingerprintHash": "0x9a18cb17b5e759c01133863978f42bdf93a51c9bbe14caef7ea55d72987aec97",
+        "inputTokens": 211,
+        "outputTokens": 53,
+        "cumulativeAmount": "4938271560493827156",
+        "miner": "0x5e37eece624c87830d4256989786500a6147e538",
+        "agent": "0x5be1c48120492882fff120ea56abca1e7c6a6ece"
+      },
+      "leaf": "0xb99222a2f067844ad5c3079fa2ab91fb95af1f4e22f7652c709da5d17cbac2f8"
+    },
+    {
+      "entry": {
+        "sessionId": "0x453dda372702f5d6a47c680866389fe49f568a9a4dd44544c44ea492cbda8374",
+        "turnIndex": 4,
+        "requestHash": "0x93eefe35b2524f5f1e8d24df8e5bb10b5b538bda75434f9fe36dded15267b3f8",
+        "responseHash": "0xec2fa8c7162d130b367028405db42f74e8be77253f2bde58c5c438c6c480edae",
+        "fingerprintHash": "0xa495e83a2dccd3fe3964742881c9196f3e37ec647afad696271454d9cf7fc7b8",
+        "inputTokens": 248,
+        "outputTokens": 64,
+        "cumulativeAmount": "6172839450617283945",
+        "miner": "0x5e37eece624c87830d4256989786500a6147e538",
+        "agent": "0x5be1c48120492882fff120ea56abca1e7c6a6ece"
+      },
+      "leaf": "0x56e2689cde987fe4b5ee0fbbac6934ef05049c5820f5294c4d2c5698f00e93ca"
+    },
+    {
+      "entry": {
+        "sessionId": "0x453dda372702f5d6a47c680866389fe49f568a9a4dd44544c44ea492cbda8374",
+        "turnIndex": 5,
+        "requestHash": "0xe687a1ab38f092c5a7c9c62a2e142310ef10e2a89f2791bec6e2e46899e60a62",
+        "responseHash": "0x8a80ffe0117244c099767789f90d4305192f0b8304c4951fbfa5903f03604da5",
+        "fingerprintHash": "0x40cfe022e0728b74dd80d30bc9d435bc3d6162f285c7dd4bf34637d84cc41eef",
+        "inputTokens": 285,
+        "outputTokens": 75,
+        "cumulativeAmount": "7407407340740740734",
+        "miner": "0x5e37eece624c87830d4256989786500a6147e538",
+        "agent": "0x5be1c48120492882fff120ea56abca1e7c6a6ece"
+      },
+      "leaf": "0x56045503a0228e5bd18ce5d345a6710025dc57bc20dac29ad0d0420f1b6e1b91"
+    },
+    {
+      "entry": {
+        "sessionId": "0x453dda372702f5d6a47c680866389fe49f568a9a4dd44544c44ea492cbda8374",
+        "turnIndex": 6,
+        "requestHash": "0xab0136ed7a47962e5456fe3c8df40cd8225eab33dc7ba2fa237d1bdfc43969ee",
+        "responseHash": "0x2663d34f02e1e0d5843f7258e83675b79188f075ac5df40c56a11feac7949b8f",
+        "fingerprintHash": "0x983a8483f402d12747542a6fc948c3dc6bef9e845301ca4b1e580d70f0af4588",
+        "inputTokens": 322,
+        "outputTokens": 86,
+        "cumulativeAmount": "8641975230864197523",
+        "miner": "0x5e37eece624c87830d4256989786500a6147e538",
+        "agent": "0x5be1c48120492882fff120ea56abca1e7c6a6ece"
+      },
+      "leaf": "0x8ea0e19851f788c4d22fde79decd5e7f47e3661ec8fadff213ea7dc244a5595b"
+    },
+    {
+      "entry": {
+        "sessionId": "0x453dda372702f5d6a47c680866389fe49f568a9a4dd44544c44ea492cbda8374",
+        "turnIndex": 7,
+        "requestHash": "0x8c495c5f1846b815accac0d953e4e06b8290036d9277f37a767afe33c03b2641",
+        "responseHash": "0xb18bdfc73661d51f2a4433b454c4cc537ef00299d88b772321c566b756bc4f26",
+        "fingerprintHash": "0x3b4d6b61999cffcaa65362f32c4d26de05b51da58fcc2dd41ca6bb39d526343f",
+        "inputTokens": 359,
+        "outputTokens": 97,
+        "cumulativeAmount": "9876543120987654312",
+        "miner": "0x5e37eece624c87830d4256989786500a6147e538",
+        "agent": "0x5be1c48120492882fff120ea56abca1e7c6a6ece"
+      },
+      "leaf": "0x2e75f796b08e5ff6410980d5675eef7e7b31caf21b0db58defbc09efbda20d84"
+    },
+    {
+      "entry": {
+        "sessionId": "0x39bf27ea52dd96d5b209c0aefceb00e3308d52b9ccba775e6a9b55611d7ef9a4",
+        "turnIndex": 4294967295,
+        "requestHash": "0xdfced559f1caad54cea1e2e7d6c701e9a8ccc0ecfeb36fcf250e8a5fcc803ced",
+        "responseHash": "0x2c6753e9d8aa4e994ecaa4fb76651d7192277725fe171f3c5a50b9d008c681cd",
+        "fingerprintHash": "0x0e26851737393ac317d26f714fa82a809bc1d49aaf2bfe58d70d9e542d25ac40",
+        "inputTokens": 9007199254740991,
+        "outputTokens": 9007199254740991,
+        "cumulativeAmount": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+        "miner": "0x5e37eece624c87830d4256989786500a6147e538",
+        "agent": "0x5be1c48120492882fff120ea56abca1e7c6a6ece"
+      },
+      "leaf": "0x4b981086db3fea4e735106eb07140c81e1c1d4d254f3c73ce9e60ee75de65950"
+    }
+  ]
+}

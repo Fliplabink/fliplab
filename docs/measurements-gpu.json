@@ -1,0 +1,637 @@
+{
+ "runs": [
+  {
+   "startedAt": "2026-12-22T17:46:17Z",
+   "finishedAt": "2026-12-22T17:50:34Z",
+   "passed": true,
+   "machine": {
+    "gpus": [
+     {
+      "name": "NVIDIA GeForce RTX 3090",
+      "memoryMiB": 24576,
+      "usedMiB": 1,
+      "driver": "595.91.07"
+     }
+    ],
+    "freeDiskGB": 34.3,
+    "system": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "cpus": 32,
+    "python": "3.12.16",
+    "memoryGB": 101.1
+   },
+   "versions": {
+    "python": "3.12.3",
+    "cudaOfTorch": "13.0",
+    "cudaAvailable": true,
+    "vllm": "0.35.0",
+    "torch": "2.14.0",
+    "transformers": "5.25.1",
+    "toploc": "0.1.6",
+    "numpy": "2.3.5",
+    "gpu": {
+     "name": "NVIDIA GeForce RTX 3090",
+     "memoryMiB": 24126,
+     "computeCapability": "8.6",
+     "bfloat16": true
+    }
+   },
+   "models": [
+    {
+     "name": "Qwen2.5-0.5B-Instruct",
+     "repo": "Qwen/Qwen2.5-0.5B-Instruct",
+     "revision": "7ae557604adf67be50417f59c2c2f167def9a775"
+    },
+    {
+     "name": "Qwen2.5-0.5B",
+     "repo": "Qwen/Qwen2.5-0.5B",
+     "revision": "060db6499f32faf8b98477b0a26969ef7d8b9987"
+    }
+   ],
+   "speed": {
+    "measuredAt": "2026-12-22T17:47:20Z",
+    "gpus": [
+     {
+      "name": "NVIDIA GeForce RTX 3090",
+      "memoryMiB": 24576,
+      "usedMiB": 1,
+      "driver": "595.91.07"
+     }
+    ],
+    "runtime": "vllm",
+    "checks": [
+     {
+      "check": "gpu",
+      "state": "ok",
+      "detail": "NVIDIA GeForce RTX 3090, 24576 MiB, driver 595.91.07"
+     },
+     {
+      "check": "disk",
+      "state": "ok",
+      "detail": "23 GB free for DATA_DIR, 20 GB or more is sensible"
+     },
+     {
+      "check": "toploc",
+      "state": "warn",
+      "detail": "installed, but it does not load with this version of torch. The built-in port is used, which gives the same proofs but works on the CPU"
+     },
+     {
+      "check": "model files",
+      "state": "ok",
+      "detail": "494,032,768 parameters, context of 32,768 tokens, hash 0x23606a47c495837b8cdfa0e7dd9d2deb011ad83aa33a8d6e891ddbf952ad2ce8"
+     },
+     {
+      "check": "model",
+      "state": "warn",
+      "detail": "not in the network's model list yet, so its work cannot be audited with a measured tolerance. Run `infer-miner calibrate`"
+     },
+     {
+      "check": "load",
+      "state": "ok",
+      "detail": "104.3 s"
+     },
+     {
+      "check": "speed",
+      "state": "ok",
+      "detail": "59.6 tokens per second, one request at a time"
+     },
+     {
+      "check": "fingerprints",
+      "state": "warn",
+      "detail": "11 made and compared, but no tolerance is known to judge them"
+     }
+    ],
+    "modelId": "Qwen2.5-0.5B-Instruct",
+    "modelHash": "0x23606a47c495837b8cdfa0e7dd9d2deb011ad83aa33a8d6e891ddbf952ad2ce8",
+    "work": {
+     "turns": 4,
+     "outputTokens": 350,
+     "tokensPerSecond": 59.6,
+     "secondsToFirstText": 0.071,
+     "fingerprints": {
+      "chunks": 11,
+      "exponentPlusSignMismatches": {
+       "min": 0,
+       "mean": 3.5455,
+       "max": 8
+      },
+      "mantissaMean": {
+       "min": 1.0397,
+       "mean": 1.4059,
+       "max": 1.952
+      },
+      "mantissaMedian": {
+       "min": 1.0,
+       "mean": 1.0909,
+       "max": 2.0
+      }
+     }
+    },
+    "ready": true,
+    "loadSeconds": 104.3,
+    "tokensPerSecondWithoutFingerprints": 63.6,
+    "gpuPeakMiB": 22662,
+    "gpuAfterMiB": 1
+   },
+   "compare": {
+    "modelId": "Qwen2.5-0.5B-Instruct",
+    "modelHash": "0x23606a47c495837b8cdfa0e7dd9d2deb011ad83aa33a8d6e891ddbf952ad2ce8",
+    "runtime": "vllm",
+    "measuredAt": "2026-12-22T17:50:15Z",
+    "machine": "x86_64, 32 CPUs, numpy 2.3.5",
+    "prompts": 20,
+    "outputTokens": 1812,
+    "chunkTopK": 128,
+    "chunkTokens": 32,
+    "honest": {
+     "same machine, prefill": {
+      "chunks": 58,
+      "exponentPlusSignMismatches": {
+       "min": 0,
+       "mean": 3.6552,
+       "max": 9
+      },
+      "mantissaMean": {
+       "min": 0.9597,
+       "mean": 1.5522,
+       "max": 3.1048
+      },
+      "mantissaMedian": {
+       "min": 1.0,
+       "mean": 1.1552,
+       "max": 2.0
+      }
+     }
+    },
+    "otherModels": {
+     "Qwen2.5-0.5B": {
+      "chunks": 58,
+      "exponentPlusSignMismatches": {
+       "min": 30,
+       "mean": 69.8621,
+       "max": 114
+      },
+      "mantissaMean": {
+       "min": 11.3718,
+       "mean": 24.5858,
+       "max": 40.6279
+      },
+      "mantissaMedian": {
+       "min": 8.0,
+       "mean": 20.1207,
+       "max": 40.0
+      },
+      "chunksRejected": "58/58"
+     }
+    },
+    "tolerance": {
+     "maxExpMismatches": 14,
+     "maxMantissaMean": 5.17,
+     "maxMantissaMedian": 3.5
+    },
+    "honestChunksAccepted": "58/58",
+    "seconds": 71.4,
+    "gpuPeakMiB": 22662,
+    "gpuAfterMiB": 1
+   }
+  },
+  {
+   "startedAt": "2026-12-23T07:20:58Z",
+   "finishedAt": "2026-12-23T07:26:20Z",
+   "passed": true,
+   "machine": {
+    "gpus": [
+     {
+      "name": "NVIDIA GeForce RTX 3090",
+      "memoryMiB": 24576,
+      "usedMiB": 1,
+      "driver": "620.70.06"
+     }
+    ],
+    "freeDiskGB": 42.8,
+    "system": "Linux-6.8.0-155-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "cpus": 112,
+    "python": "3.12.16",
+    "memoryGB": 270.1
+   },
+   "versions": {
+    "python": "3.12.3",
+    "cudaOfTorch": "13.0",
+    "cudaAvailable": true,
+    "vllm": "0.35.0",
+    "torch": "2.14.0",
+    "transformers": "5.25.1",
+    "numpy": "2.3.5",
+    "gpu": {
+     "name": "NVIDIA GeForce RTX 3090",
+     "memoryMiB": 24145,
+     "computeCapability": "8.6",
+     "bfloat16": true
+    }
+   },
+   "models": [
+    {
+     "modelId": "Qwen2.5-0.5B-Instruct",
+     "modelHash": "0xe702c869285f94912fd8f9bcd717750649f6876070dbaadfbe4e22181852696f",
+     "parameters": 494032768,
+     "contextLength": 32768,
+     "runtime": "vllm",
+     "options": {},
+     "load": [
+      {
+       "atOnce": 1,
+       "answers": 4,
+       "outputTokens": 446,
+       "seconds": 1.09,
+       "tokensPerSecond": 407.8,
+       "secondsToFirstText": {
+        "mean": 0.011,
+        "worst": 0.012
+       }
+      },
+      {
+       "atOnce": 8,
+       "answers": 32,
+       "outputTokens": 3542,
+       "seconds": 1.68,
+       "tokensPerSecond": 2104.8,
+       "secondsToFirstText": {
+        "mean": 0.032,
+        "worst": 0.076
+       }
+      },
+      {
+       "atOnce": 32,
+       "answers": 128,
+       "outputTokens": 14288,
+       "seconds": 8.15,
+       "tokensPerSecond": 1752.4,
+       "secondsToFirstText": {
+        "mean": 0.936,
+        "worst": 5.496
+       }
+      }
+     ],
+     "measuredAt": "2026-12-23T07:22:19Z",
+     "loadSeconds": 133.7,
+     "withoutFingerprints": [
+      {
+       "atOnce": 1,
+       "answers": 4,
+       "outputTokens": 446,
+       "seconds": 1.01,
+       "tokensPerSecond": 440.5
+      },
+      {
+       "atOnce": 32,
+       "answers": 128,
+       "outputTokens": 14346,
+       "seconds": 4.05,
+       "tokensPerSecond": 3543.6
+      }
+     ],
+     "sameMachine": {
+      "chunks": 173,
+      "exponentPlusSignMismatches": {
+       "min": 0,
+       "mean": 2.5491,
+       "max": 9
+      },
+      "mantissaMean": {
+       "min": 0.6953,
+       "mean": 1.1247,
+       "max": 1.7891
+      },
+      "mantissaMedian": {
+       "min": 0.0,
+       "mean": 1.0,
+       "max": 2.0
+      }
+     },
+     "complete": true,
+     "gpuPeakMiB": 22768,
+     "gpuAfterMiB": 1,
+     "checkedOnProcessor": {
+      "answers": 24,
+      "outputTokens": 5386,
+      "promptsEncodedAlike": "24/24",
+      "torch": "2.16.0+cu132",
+      "numpy": "2.4.6",
+      "tolerance": {
+       "maxExpMismatches": 20,
+       "maxMantissaMean": 6.17,
+       "maxMantissaMedian": 4.0
+      },
+      "honest": {
+       "as the auditor loads it": {
+        "chunks": 173,
+        "exponentPlusSignMismatches": {
+         "min": 0,
+         "mean": 3.2948,
+         "max": 10
+        },
+        "mantissaMean": {
+         "min": 0.96,
+         "mean": 1.3576,
+         "max": 3.0081
+        },
+        "mantissaMedian": {
+         "min": 1.0,
+         "mean": 1.0116,
+         "max": 2.0
+        },
+        "chunksAccepted": "173/173",
+        "answersAccepted": "24/24"
+       },
+       "float32": {
+        "chunks": 173,
+        "exponentPlusSignMismatches": {
+         "min": 0,
+         "mean": 2.3353,
+         "max": 8
+        },
+        "mantissaMean": {
+         "min": 0.6142,
+         "mean": 1.0547,
+         "max": 2.0
+        },
+        "mantissaMedian": {
+         "min": 1.0,
+         "mean": 1.0,
+         "max": 1.0
+        },
+        "chunksAccepted": "173/173",
+        "answersAccepted": "24/24"
+       }
+      },
+      "otherModels": {
+       "Qwen2.5-0.5B": {
+        "chunks": 173,
+        "exponentPlusSignMismatches": {
+         "min": 18,
+         "mean": 51.1214,
+         "max": 120
+        },
+        "mantissaMean": {
+         "min": 9.3404,
+         "mean": 18.3392,
+         "max": 48.1081
+        },
+        "mantissaMedian": {
+         "min": 6.0,
+         "mean": 14.8208,
+         "max": 48.0
+        },
+        "chunksAccepted": "0/173",
+        "answersAccepted": "0/24"
+       }
+      },
+      "reducedPrecision": {
+       "8-bit weights": {
+        "chunks": 173,
+        "exponentPlusSignMismatches": {
+         "min": 1,
+         "mean": 6.6879,
+         "max": 18
+        },
+        "mantissaMean": {
+         "min": 1.5126,
+         "mean": 2.7578,
+         "max": 4.8772
+        },
+        "mantissaMedian": {
+         "min": 1.0,
+         "mean": 2.1272,
+         "max": 4.0
+        },
+        "chunksAccepted": "173/173",
+        "answersAccepted": "24/24"
+       },
+       "4-bit weights": {
+        "chunks": 173,
+        "exponentPlusSignMismatches": {
+         "min": 50,
+         "mean": 97.7341,
+         "max": 154
+        },
+        "mantissaMean": {
+         "min": 17.3684,
+         "mean": 28.7103,
+         "max": 47.75
+        },
+        "mantissaMedian": {
+         "min": 9.0,
+         "mean": 24.0231,
+         "max": 47.0
+        },
+        "chunksAccepted": "0/173",
+        "answersAccepted": "0/24"
+       }
+      }
+     }
+    },
+    {
+     "modelId": "Qwen2.5-1.5B-Instruct",
+     "modelHash": "0x189e735b7f9eb2dcdd2b4bbf3958003c9a9e45227dc634f22a1613f8bdc1c514",
+     "parameters": 1543714304,
+     "contextLength": 32768,
+     "runtime": "vllm",
+     "options": {},
+     "load": [
+      {
+       "atOnce": 1,
+       "answers": 4,
+       "outputTokens": 410,
+       "seconds": 2.14,
+       "tokensPerSecond": 191.7,
+       "secondsToFirstText": {
+        "mean": 0.012,
+        "worst": 0.013
+       }
+      },
+      {
+       "atOnce": 8,
+       "answers": 32,
+       "outputTokens": 3444,
+       "seconds": 3.04,
+       "tokensPerSecond": 1134.5,
+       "secondsToFirstText": {
+        "mean": 0.044,
+        "worst": 0.093
+       }
+      },
+      {
+       "atOnce": 32,
+       "answers": 128,
+       "outputTokens": 13251,
+       "seconds": 9.84,
+       "tokensPerSecond": 1347.2,
+       "secondsToFirstText": {
+        "mean": 0.896,
+        "worst": 6.759
+       }
+      }
+     ],
+     "measuredAt": "2026-12-23T07:25:00Z",
+     "loadSeconds": 46.5,
+     "withoutFingerprints": [
+      {
+       "atOnce": 1,
+       "answers": 4,
+       "outputTokens": 410,
+       "seconds": 2.07,
+       "tokensPerSecond": 198.2
+      },
+      {
+       "atOnce": 32,
+       "answers": 128,
+       "outputTokens": 13199,
+       "seconds": 3.27,
+       "tokensPerSecond": 4030.9
+      }
+     ],
+     "sameMachine": {
+      "chunks": 166,
+      "exponentPlusSignMismatches": {
+       "min": 0,
+       "mean": 2.1145,
+       "max": 7
+      },
+      "mantissaMean": {
+       "min": 0.5591,
+       "mean": 0.9087,
+       "max": 1.8968
+      },
+      "mantissaMedian": {
+       "min": 0.0,
+       "mean": 0.9639,
+       "max": 1.0
+      }
+     },
+     "complete": true,
+     "gpuPeakMiB": 22720,
+     "gpuAfterMiB": 1,
+     "checkedOnProcessor": {
+      "answers": 24,
+      "outputTokens": 5051,
+      "promptsEncodedAlike": "24/24",
+      "torch": "2.16.0+cu132",
+      "numpy": "2.4.6",
+      "tolerance": {
+       "maxExpMismatches": 16,
+       "maxMantissaMean": 3.59,
+       "maxMantissaMedian": 4.0
+      },
+      "honest": {
+       "as the auditor loads it": {
+        "chunks": 166,
+        "exponentPlusSignMismatches": {
+         "min": 0,
+         "mean": 2.988,
+         "max": 8
+        },
+        "mantissaMean": {
+         "min": 0.8175,
+         "mean": 1.2704,
+         "max": 2.3415
+        },
+        "mantissaMedian": {
+         "min": 1.0,
+         "mean": 1.006,
+         "max": 2.0
+        },
+        "chunksAccepted": "166/166",
+        "answersAccepted": "24/24"
+       },
+       "float32": {
+        "chunks": 166,
+        "exponentPlusSignMismatches": {
+         "min": 0,
+         "mean": 1.9458,
+         "max": 7
+        },
+        "mantissaMean": {
+         "min": 0.4683,
+         "mean": 0.8373,
+         "max": 2.0079
+        },
+        "mantissaMedian": {
+         "min": 0.0,
+         "mean": 0.9398,
+         "max": 2.0
+        },
+        "chunksAccepted": "166/166",
+        "answersAccepted": "24/24"
+       }
+      },
+      "otherModels": {
+       "Qwen2.5-1.5B": {
+        "chunks": 166,
+        "exponentPlusSignMismatches": {
+         "min": 6,
+         "mean": 34.4819,
+         "max": 118
+        },
+        "mantissaMean": {
+         "min": 4.8348,
+         "mean": 14.3691,
+         "max": 42.7805
+        },
+        "mantissaMedian": {
+         "min": 4.0,
+         "mean": 11.3554,
+         "max": 38.0
+        },
+        "chunksAccepted": "0/166",
+        "answersAccepted": "0/24"
+       }
+      },
+      "reducedPrecision": {
+       "8-bit weights": {
+        "chunks": 166,
+        "exponentPlusSignMismatches": {
+         "min": 0,
+         "mean": 4.259,
+         "max": 12
+        },
+        "mantissaMean": {
+         "min": 1.1641,
+         "mean": 1.8793,
+         "max": 3.9583
+        },
+        "mantissaMedian": {
+         "min": 1.0,
+         "mean": 1.3855,
+         "max": 3.0
+        },
+        "chunksAccepted": "164/166",
+        "answersAccepted": "22/24"
+       },
+       "4-bit weights": {
+        "chunks": 166,
+        "exponentPlusSignMismatches": {
+         "min": 21,
+         "mean": 53.4096,
+         "max": 104
+        },
+        "mantissaMean": {
+         "min": 12.7426,
+         "mean": 22.2635,
+         "max": 33.6351
+        },
+        "mantissaMedian": {
+         "min": 10.0,
+         "mean": 18.2771,
+         "max": 33.0
+        },
+        "chunksAccepted": "0/166",
+        "answersAccepted": "0/24"
+       }
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

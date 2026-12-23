@@ -1,0 +1,9 @@
+{
+  "chainId": 31337,
+  "verifyingContract": "0x2df3e7ed304d21c6d6fdeb6c3a49d005cd347f8f",
+  "workId": "0x2ce1b92b1ac635d70ac1b0ecb8541d5559e52c29759a90ca22f11f3f5291bfaa",
+  "deadline": 1900000000,
+  "digest": "0xcba3be4e6a4783a5cd9d30a05217da1492e6fcba9a03b6ac2af47e2a99a797c0",
+  "signer": "0x33925325bffd471b10a6aca41488dab6e6a3d4e9",
+  "signature": "0x035f822a8064066fc5a07fb6c8d45870cd60435e72ab076525fc7b7c58a0fe4b1a9ff17763f53d35e5f27d236298c10438ccab6f1cd37da983a7fed9a82ad6d91b"
+}

@@ -1,0 +1,25 @@
+{
+  "name": "@infer/faucet",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/app.js",
+  "types": "./dist/app.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit false",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "start": "node dist/index.js",
+    "dev": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "@infer/config": "workspace:*",
+    "@infer/protocol": "workspace:*",
+    "viem": "2.58.15",
+    "zod": "4.6.7",
+    "fastify": "5.12.10",
+    "@fastify/cors": "11.4.3",
+    "@fastify/rate-limit": "11.3.1"
+  },
+  "devDependencies": {}
+}

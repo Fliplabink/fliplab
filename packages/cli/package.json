@@ -1,0 +1,28 @@
+{
+  "name": "@infer/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit false",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "start": "node dist/index.js",
+    "dev": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "@infer/config": "workspace:*",
+    "@infer/protocol": "workspace:*",
+    "viem": "2.58.15",
+    "zod": "4.6.7",
+    "@infer/sdk": "workspace:*",
+    "fastify": "5.12.10",
+    "commander": "14.0.2"
+  },
+  "devDependencies": {},
+  "bin": {
+    "infer": "./dist/index.js"
+  }
+}

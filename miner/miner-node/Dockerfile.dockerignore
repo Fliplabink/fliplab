@@ -1,0 +1,9 @@
+**/node_modules
+**/.env
+**/.env.*
+**/__pycache__
+**/.pytest_cache
+**/*.egg-info
+**/tests
+**/data/*.sqlite*
+.git

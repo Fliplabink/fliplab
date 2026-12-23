@@ -1,0 +1,15 @@
+{
+  "chainId": 31337,
+  "verifyingContract": "0x2df3e7ed304d21c6d6fdeb6c3a49d005cd347f8f",
+  "message": {
+    "roomId": "0x7e7844950dfd8963bcb7858e31b38fef9e4df6a61107a0dd51f6f37f970859da",
+    "author": "0x5be1c48120492882fff120ea56abca1e7c6a6ece",
+    "kind": "deal_offer",
+    "bodyHash": "0xec9eed6d4acb2194a40fff02c18a835c05f5ff8b0c58afb4ad482a5d7283b78d",
+    "nonce": "9",
+    "sentAt": 1900000001
+  },
+  "digest": "0xc15faf41e98fb9ecbce3113defa2cf677f4464a908d4d97d01ea0fffebd50d4d",
+  "signer": "0x33925325bffd471b10a6aca41488dab6e6a3d4e9",
+  "signature": "0x028673728426e49f3719d3eb6e023a36e830041d443670da254ddab5f70e6c010905a42615a6ba5cbc07f65b1904aac69801d32b04f108393cc3b40d943698f21c"
+}

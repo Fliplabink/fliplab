@@ -1,0 +1,10 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "env": ["NEXT_PUBLIC_*", "ALLOW_MISSING_DEPLOYMENT"],
+      "inputs": ["$TURBO_DEFAULT$", "../../deployments/*.json"]
+    }
+  }
+}

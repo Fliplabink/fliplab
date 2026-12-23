@@ -1,0 +1,21 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "lib": ["dom", "dom.iterable", "ES2023"],
+    "jsx": "preserve",
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "declaration": false,
+    "allowJs": false,
+    "incremental": true,
+    "plugins": [{ "name": "next" }],
+    "paths": { "@/*": ["./src/*"] }
+  },
+  "include": [
+    "next-env.d.ts", "src", "e2e", "test", "next.config.ts", "playwright.config.ts", "vitest.config.mts",
+    ".next/types/**/*.ts", ".next-demo/types/**/*.ts"
+  ],
+  "exclude": ["node_modules"]
+}

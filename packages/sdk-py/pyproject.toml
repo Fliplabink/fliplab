@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "infer-sdk"
+version = "0.1.0"
+description = "Python client and protocol encodings for the inference compute network"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["eth-abi>=5", "eth-account>=0.13", "eth-utils>=4", "web3>=7", "httpx>=0.27"]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+infer_sdk = ["abis.json", "py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

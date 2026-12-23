@@ -1,0 +1,16 @@
+{
+  "name": "@infer/demo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node start.mjs",
+    "test": "node --test ../scripts/server/front.test.mjs"
+  },
+  "dependencies": {
+    "@infer/config": "workspace:*",
+    "@infer/protocol": "workspace:*",
+    "@infer/sdk": "workspace:*",
+    "viem": "2.58.15"
+  }
+}

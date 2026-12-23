@@ -1,0 +1,185 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  NODE_VERSION: "22"
+  PYTHON_VERSION: "3.11"
+  FOUNDRY_VERSION: v1.7.1
+
+jobs:
+  typescript:
+    name: Install, typecheck, Vitest
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: pnpm }
+      # Some packages test their chain code against a local anvil node and compiled contracts.
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with: { version: "${{ env.FOUNDRY_VERSION }}" }
+      - run: pnpm install --frozen-lockfile
+      - run: forge build --skip test
+        working-directory: packages/contracts
+      - run: pnpm build
+      - run: pnpm typecheck
+      # Several packages start their own chain and measure time, so they do not all run at once.
+      - run: pnpm test --concurrency=2
+
+  chain:
+    name: Chain node and bridge program
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: pnpm }
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version-file: chain/go.mod, cache-dependency-path: chain/go.sum }
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with: { version: "${{ env.FOUNDRY_VERSION }}" }
+      - run: pnpm install --frozen-lockfile
+      - run: go vet ./... && go test ./...
+        working-directory: chain
+      - name: Four validators, the swap and the bridge
+        run: pnpm demo:chain --check
+
+  foundry:
+    name: Foundry build, tests, invariants
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: pnpm }
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with: { version: "${{ env.FOUNDRY_VERSION }}" }
+      - run: pnpm install --frozen-lockfile --filter @infer/contracts
+      - run: forge build
+        working-directory: packages/contracts
+      - run: forge test --no-match-path "test/fork/*"
+        working-directory: packages/contracts
+      - name: Fork tests against the public mainnet RPC (read-only)
+        run: forge test --match-path "test/fork/*"
+        working-directory: packages/contracts
+        env:
+          RH_RPC_MAINNET: https://rpc.mainnet.chain.robinhood.com
+
+  pytest:
+    name: Pytest (${{ matrix.path }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        path: [packages/sdk-py, miner/miner-node, services/auditor]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "${{ env.PYTHON_VERSION }}", cache: pip, cache-dependency-path: "**/pyproject.toml" }
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with: { version: "${{ env.FOUNDRY_VERSION }}" }
+      # The network tests deploy the compiled contracts to a local anvil node.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: pnpm }
+      - run: pnpm install --frozen-lockfile --filter @infer/contracts --filter @infer/relay
+      - run: forge build --skip test
+        working-directory: packages/contracts
+      # One resolver run, so that the local infer-sdk and infer-miner packages satisfy each other.
+      - run: pip install "./packages/sdk-py[test]" "./miner/miner-node[test]" "./services/auditor[test]"
+      - run: python -m pytest -q
+        working-directory: ${{ matrix.path }}
+
+  kats:
+    name: Known-answer tests in every language
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: pnpm }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "${{ env.PYTHON_VERSION }}" }
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with: { version: "${{ env.FOUNDRY_VERSION }}" }
+      - run: pnpm install --frozen-lockfile
+      - run: pip install "./packages/sdk-py[test]"
+      - name: The committed vectors are what the reference generates
+        run: |
+          python packages/protocol/ref/generate.py
+          git diff --exit-code -- packages/protocol/kats
+      - run: pnpm --filter @infer/config --filter @infer/protocol build
+      - run: pnpm --filter @infer/protocol test
+      - run: python -m pytest -q
+        working-directory: packages/sdk-py
+      - run: forge test --match-path "test/kats/*"
+        working-directory: packages/contracts
+
+  slither:
+    name: Slither
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: pnpm }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "${{ env.PYTHON_VERSION }}" }
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with: { version: "${{ env.FOUNDRY_VERSION }}" }
+      - run: pnpm install --frozen-lockfile --filter @infer/contracts
+      - run: pip install slither-analyzer==0.11.6
+      - name: Fails on high-impact findings; lower ones are printed for review
+        run: slither . --filter-paths "lib/|node_modules/|test/|script/" --exclude-informational --exclude-optimization --exclude-low --fail-high
+        working-directory: packages/contracts
+
+  gitleaks:
+    name: Gitleaks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: Scan the whole history
+        run: docker run --rm -v "$PWD:/repo" -w /repo ghcr.io/gitleaks/gitleaks:v8.28.0 git . --config .gitleaks.toml --redact --no-banner
+
+  checks:
+    name: Words, brand, placeholders, demo exclusion, params
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: "${{ env.NODE_VERSION }}" }
+      - run: node scripts/checks/run-all.mjs
+      - run: python3 scripts/verify-manifest.py
+        if: github.event_name == 'push'
+
+  images:
+    name: Service images
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: scripts/docker/build-all.sh

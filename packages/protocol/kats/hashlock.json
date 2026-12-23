@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "preimage": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "hashlock": "0x66687aadf862bd776c8fc18b8e9f8e20089714856ee233b3902a591d0d5f2925"
+    },
+    {
+      "preimage": "0x72cb5ff98ccc430aa1d44c0f85b54e5de2f174a440c230bacc0189320619ccc3",
+      "hashlock": "0xab85bda08e58caab6107c5870e87939ca0f67ba2bdc9f07486e56a2f1b48966b"
+    },
+    {
+      "preimage": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "hashlock": "0xaf9613760f72635fbdb44a5a0a63c39f12af30f950a6ee5c971be188e89c4051"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+[
+  {
+    "id": "74d2315c24aadc7ffdfa47eb4415ae583428635dd25ffa5fad0360064befc427",
+    "check": "arbitrary-send-eth",
+    "impact": "High",
+    "confidence": "Medium",
+    "description": "NativeGate._payOut(uint256,address,uint256) (src/bridge/NativeGate.sol#107-112) sends eth to arbitrary user\n\tDangerous calls:\n\t- (ok,None) = to.call{gas: 50_000,value: amount}() (src/bridge/NativeGate.sol#110)\n",
+    "elements": [],
+    "reviewed": "2026-12-23: the recipient and amount are signed by more than two thirds of the validator power, a transfer is marked as paid before the call, and release() is nonReentrant."
+  }
+]

@@ -1,0 +1,13 @@
+{
+  "chainId": 31337,
+  "verifyingContract": "0x2df3e7ed304d21c6d6fdeb6c3a49d005cd347f8f",
+  "auth": {
+    "channelId": "0x2ce1b92b1ac635d70ac1b0ecb8541d5559e52c29759a90ca22f11f3f5291bfaa",
+    "bodyHash": "0xec9eed6d4acb2194a40fff02c18a835c05f5ff8b0c58afb4ad482a5d7283b78d",
+    "nonce": "42",
+    "expiresAt": 1900000000
+  },
+  "digest": "0x07a4fb45bdd23ba06ebcc2a8a40280e9f03677bfa6be8869d509cfc1fe598115",
+  "signer": "0x33925325bffd471b10a6aca41488dab6e6a3d4e9",
+  "signature": "0xae027bdc34ccf86cfeb60b3ad603f42c355f74bede81444e3a29995b1ad186160a11395490289bc0d6b55171f100f8588857a27191850d1c4a41811242ed42b41c"
+}

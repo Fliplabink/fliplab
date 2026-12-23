@@ -1,0 +1,17 @@
+{
+  "name": "inference-monorepo",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "lint": "node scripts/checks/run-all.mjs",
+    "demo": "node demo/start.mjs",
+    "demo:chain": "node demo/chain.mjs",
+    "e2e": "pnpm --filter @infer/web exec playwright test"
+  },
+  "devDependencies": { "turbo": "2.11.17", "typescript": "5.9.3", "tsx": "4.23.16", "@types/node": "22.20.8", "vitest": "4.1.12" },
+  "pnpm": { "onlyBuiltDependencies": ["esbuild", "sharp"] }
+}

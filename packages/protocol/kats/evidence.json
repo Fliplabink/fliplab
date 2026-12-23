@@ -1,0 +1,209 @@
+{
+  "bundle": {
+    "v": "infer/evidence/v1",
+    "workId": "0x58665f3043149fa28b3835245cc326127491dafd48142ea942418e81363bd3d7",
+    "modelHash": "0x2c8c5b866ab11faeb1d348c7e3f7ef7f0a1ef15aab984fe7e847e9de324f4050",
+    "modelId": "kat/model",
+    "miner": "0x5e37eece624c87830d4256989786500a6147e538",
+    "agent": "0x5be1c48120492882fff120ea56abca1e7c6a6ece",
+    "turns": [
+      {
+        "turnIndex": 0,
+        "request": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Say hello in caf\u00e9 style \u2615"
+            }
+          ],
+          "model": "kat/model",
+          "max_tokens": 64,
+          "seed": 7,
+          "temperature": "0.7"
+        },
+        "response": {
+          "content": "Hello \u2615\n",
+          "finish_reason": "stop",
+          "tokens": [
+            0,
+            13,
+            26,
+            39,
+            52,
+            65,
+            78,
+            91,
+            104,
+            117,
+            130,
+            143,
+            156,
+            169,
+            182,
+            195,
+            208,
+            221,
+            234,
+            247,
+            260,
+            273,
+            286,
+            299,
+            312,
+            325,
+            338,
+            351,
+            364,
+            377,
+            390,
+            403,
+            416,
+            429,
+            442,
+            455,
+            468,
+            481,
+            494,
+            507
+          ]
+        },
+        "promptTokens": [
+          0,
+          7,
+          14,
+          21,
+          28,
+          35,
+          42,
+          49,
+          56,
+          63,
+          70,
+          77
+        ],
+        "fingerprints": "S6F38AKmRy6lllI+I3H1Lwm9aIJmm8zAHuCKpTlSO57YfzBcwYvqTf+GDjXmiMFG5YPCWainACJIf3p8xtNKmThhPrLzFISNz7quI7ejZi1eRXmUrGzOXO4GmTBy+9uf94uOO3GkLAk4ItFuyancAEWvhuaUD1yONH6M6hfw3k0GMTDJSgcAgWGFNW+ynPAK62++EuQmkA6B572aNxWq1OOvR3W+ovXbX+rZPQbQBcB3zUtXNHnO97R5igqjGDofgUCwyBn686RoC51GUI81nxhxu056eLjZO4aPeI22Y+vAxA+ajgX3k92hTr0Vxyn7ZzIeoAR5bZ0jt79ACMIiQaIafsnfeSmQo62QxVNoWU+Z4UaiKPjWYHzbFsb436muckS3Gu55P4fSYO2ibYfrDCr4OUecQYxYrRrQlhOO4NA3Z98VeheuaEY3SQK2dtvAPCltbtcX8uFIANy2Q/ISl3Kj6+2e6YAwLleBFtPoNPM0LjMLWcCiwtnJXL236Its0LYN3wz1vURWQZ+H9fBZuGfcUjngCRZH3jvDGwQ/ATs/h0pGS+iTlIT0ABtjuyElbFuN3d9HTeKNamiUH1wq4NcqAFM3bfsp9vV1vunWE04JreCPcNaqpzLbP1C7jJ7tBeZHUM2bGVTFixbynuskznsyDJYur77KWWHrfbvWG8zaNz6n",
+        "inputTokens": 12,
+        "outputTokens": 40,
+        "cumulativeAmount": "1000"
+      },
+      {
+        "turnIndex": 1,
+        "request": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Say hello in caf\u00e9 style \u2615"
+            },
+            {
+              "role": "assistant",
+              "content": "Hello \u2615\n"
+            },
+            {
+              "role": "user",
+              "content": "List files"
+            }
+          ],
+          "model": "kat/model",
+          "max_tokens": 64,
+          "seed": 7,
+          "temperature": "0.7",
+          "tools": "[{\"function\":{\"name\":\"ls\",\"parameters\":{\"type\":\"object\"}},\"type\":\"function\"}]"
+        },
+        "response": {
+          "content": "",
+          "finish_reason": "tool_calls",
+          "tokens": [
+            1,
+            14,
+            27,
+            40,
+            53,
+            66,
+            79,
+            92,
+            105,
+            118,
+            131,
+            144,
+            157,
+            170,
+            183,
+            196,
+            209,
+            222,
+            235,
+            248,
+            261,
+            274,
+            287,
+            300,
+            313,
+            326,
+            339,
+            352,
+            365,
+            378
+          ],
+          "tool_calls": "[{\"function\":{\"arguments\":\"{\\\"path\\\":\\\".\\\"}\",\"name\":\"ls\"},\"id\":\"call_1\",\"type\":\"function\"}]"
+        },
+        "promptTokens": [
+          1,
+          8,
+          15,
+          22,
+          29,
+          36,
+          43,
+          50,
+          57,
+          64,
+          71,
+          78,
+          85,
+          92,
+          99,
+          106,
+          113
+        ],
+        "fingerprints": "m8ims8rbc6FyWnKns9equzp8VqWA8S/OwfGxKTEhc7LWsL34+ssO6ejbuiGUVNL1v7QiXmQEohmexyVi2R4cZQ1CPmmxV/2dWpuLiUG+iiJguQhRJk5EFTda6fBoZ4uu44IatVTqiCZYpTBaeu9wCCJya823VVPdFST6HdNLblR2n0iyWZhWFsdehZF0oPiuXfUxlsHIDaNFBHHROrCG0TJqP11C6zUHOXRHm6zcDAk+6XKl/ZcOkNw7u+Jl9oIn8x/WvH1ZsSHOaqrUlMdA/T+ljqLaE+x/YxFxmtT6pwIE+nZz7AfeQ9o+76EbRy1WAl3Aq6nK4CKXmLQvJ6wurgin",
+        "inputTokens": 17,
+        "outputTokens": 30,
+        "cumulativeAmount": "2001"
+      }
+    ]
+  },
+  "canonical": "{\"agent\":\"0x5be1c48120492882fff120ea56abca1e7c6a6ece\",\"miner\":\"0x5e37eece624c87830d4256989786500a6147e538\",\"modelHash\":\"0x2c8c5b866ab11faeb1d348c7e3f7ef7f0a1ef15aab984fe7e847e9de324f4050\",\"modelId\":\"kat/model\",\"turns\":[{\"cumulativeAmount\":\"1000\",\"fingerprints\":\"S6F38AKmRy6lllI+I3H1Lwm9aIJmm8zAHuCKpTlSO57YfzBcwYvqTf+GDjXmiMFG5YPCWainACJIf3p8xtNKmThhPrLzFISNz7quI7ejZi1eRXmUrGzOXO4GmTBy+9uf94uOO3GkLAk4ItFuyancAEWvhuaUD1yONH6M6hfw3k0GMTDJSgcAgWGFNW+ynPAK62++EuQmkA6B572aNxWq1OOvR3W+ovXbX+rZPQbQBcB3zUtXNHnO97R5igqjGDofgUCwyBn686RoC51GUI81nxhxu056eLjZO4aPeI22Y+vAxA+ajgX3k92hTr0Vxyn7ZzIeoAR5bZ0jt79ACMIiQaIafsnfeSmQo62QxVNoWU+Z4UaiKPjWYHzbFsb436muckS3Gu55P4fSYO2ibYfrDCr4OUecQYxYrRrQlhOO4NA3Z98VeheuaEY3SQK2dtvAPCltbtcX8uFIANy2Q/ISl3Kj6+2e6YAwLleBFtPoNPM0LjMLWcCiwtnJXL236Its0LYN3wz1vURWQZ+H9fBZuGfcUjngCRZH3jvDGwQ/ATs/h0pGS+iTlIT0ABtjuyElbFuN3d9HTeKNamiUH1wq4NcqAFM3bfsp9vV1vunWE04JreCPcNaqpzLbP1C7jJ7tBeZHUM2bGVTFixbynuskznsyDJYur77KWWHrfbvWG8zaNz6n\",\"inputTokens\":12,\"outputTokens\":40,\"promptTokens\":[0,7,14,21,28,35,42,49,56,63,70,77],\"request\":{\"max_tokens\":64,\"messages\":[{\"content\":\"Say hello in caf\u00e9 style \u2615\",\"role\":\"user\"}],\"model\":\"kat/model\",\"seed\":7,\"temperature\":\"0.7\"},\"response\":{\"content\":\"Hello \u2615\\n\",\"finish_reason\":\"stop\",\"tokens\":[0,13,26,39,52,65,78,91,104,117,130,143,156,169,182,195,208,221,234,247,260,273,286,299,312,325,338,351,364,377,390,403,416,429,442,455,468,481,494,507]},\"turnIndex\":0},{\"cumulativeAmount\":\"2001\",\"fingerprints\":\"m8ims8rbc6FyWnKns9equzp8VqWA8S/OwfGxKTEhc7LWsL34+ssO6ejbuiGUVNL1v7QiXmQEohmexyVi2R4cZQ1CPmmxV/2dWpuLiUG+iiJguQhRJk5EFTda6fBoZ4uu44IatVTqiCZYpTBaeu9wCCJya823VVPdFST6HdNLblR2n0iyWZhWFsdehZF0oPiuXfUxlsHIDaNFBHHROrCG0TJqP11C6zUHOXRHm6zcDAk+6XKl/ZcOkNw7u+Jl9oIn8x/WvH1ZsSHOaqrUlMdA/T+ljqLaE+x/YxFxmtT6pwIE+nZz7AfeQ9o+76EbRy1WAl3Aq6nK4CKXmLQvJ6wurgin\",\"inputTokens\":17,\"outputTokens\":30,\"promptTokens\":[1,8,15,22,29,36,43,50,57,64,71,78,85,92,99,106,113],\"request\":{\"max_tokens\":64,\"messages\":[{\"content\":\"Say hello in caf\u00e9 style \u2615\",\"role\":\"user\"},{\"content\":\"Hello \u2615\\n\",\"role\":\"assistant\"},{\"content\":\"List files\",\"role\":\"user\"}],\"model\":\"kat/model\",\"seed\":7,\"temperature\":\"0.7\",\"tools\":\"[{\\\"function\\\":{\\\"name\\\":\\\"ls\\\",\\\"parameters\\\":{\\\"type\\\":\\\"object\\\"}},\\\"type\\\":\\\"function\\\"}]\"},\"response\":{\"content\":\"\",\"finish_reason\":\"tool_calls\",\"tokens\":[1,14,27,40,53,66,79,92,105,118,131,144,157,170,183,196,209,222,235,248,261,274,287,300,313,326,339,352,365,378],\"tool_calls\":\"[{\\\"function\\\":{\\\"arguments\\\":\\\"{\\\\\\\"path\\\\\\\":\\\\\\\".\\\\\\\"}\\\",\\\"name\\\":\\\"ls\\\"},\\\"id\\\":\\\"call_1\\\",\\\"type\\\":\\\"function\\\"}]\"},\"turnIndex\":1}],\"v\":\"infer/evidence/v1\",\"workId\":\"0x58665f3043149fa28b3835245cc326127491dafd48142ea942418e81363bd3d7\"}",
+  "evidenceHash": "0x9ff8798dbb8df25af07ecd05eed187234bb4cf62764651733ef1f2f2e123100e",
+  "entries": [
+    {
+      "sessionId": "0x58665f3043149fa28b3835245cc326127491dafd48142ea942418e81363bd3d7",
+      "turnIndex": 0,
+      "requestHash": "0x75bf276516a8ece19b86085de6ef58bfda227a440027fc335d19b25dc6fd150d",
+      "responseHash": "0x8148cc7088c81c4115326ffc135abf07df79e490723c7755681d07013cd0cf86",
+      "fingerprintHash": "0xcfff53439237c8ad34c1d9f6e818e94d2d485e05427dcb88572662fa7657dd7d",
+      "inputTokens": 12,
+      "outputTokens": 40,
+      "cumulativeAmount": "1000",
+      "miner": "0x5e37eece624c87830d4256989786500a6147e538",
+      "agent": "0x5be1c48120492882fff120ea56abca1e7c6a6ece"
+    },
+    {
+      "sessionId": "0x58665f3043149fa28b3835245cc326127491dafd48142ea942418e81363bd3d7",
+      "turnIndex": 1,
+      "requestHash": "0x118cb10b4c7599523a283b16f27621a829851128d43583185b6e020c940876a9",
+      "responseHash": "0xd5b9c871ded685ba9ba8991220689275bf7c5ce1d0509fd2440e801a99bd4261",
+      "fingerprintHash": "0x91e437c534ea454c2e63ec4f806c4ec88bd0d7d9d839d5401dd79911387e0338",
+      "inputTokens": 17,
+      "outputTokens": 30,
+      "cumulativeAmount": "2001",
+      "miner": "0x5e37eece624c87830d4256989786500a6147e538",
+      "agent": "0x5be1c48120492882fff120ea56abca1e7c6a6ece"
+    }
+  ],
+  "leaves": [
+    "0x60426452b9577e81edfaf38f4011925bc66c7b45b9042c3fef243d5093f2db47",
+    "0x294de44c1f45efe759f94a79ee5790aa449b2075f4b4d35a5c8e29b8edfc30cd"
+  ],
+  "transcriptRoot": "0xd84490371a314da0b76fb7aa0457afaadf5e603e5258d54fa95449c3557d8ad2",
+  "fingerprintCommitment": "0x40f974be3df1f1e66de5b1820b37a38febbc6fba19d87a6c7bd60b92d4dbe351"
+}

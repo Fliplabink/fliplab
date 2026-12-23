@@ -1,0 +1,12 @@
+{
+  "chainId": 31337,
+  "verifyingContract": "0x2df3e7ed304d21c6d6fdeb6c3a49d005cd347f8f",
+  "upload": {
+    "contentHash": "0x9e64d13100d27ec0997a986cde62c9667db0d27d2e614699771fdc84aa05d1e1",
+    "workId": "0x2ce1b92b1ac635d70ac1b0ecb8541d5559e52c29759a90ca22f11f3f5291bfaa",
+    "expiresAt": 1900000000
+  },
+  "digest": "0x92abc3f53711939c672d5e3a38e41006f62d0cac9f288e98e2de94b5fd5da158",
+  "signer": "0x33925325bffd471b10a6aca41488dab6e6a3d4e9",
+  "signature": "0xf9e0bf7979612db70ba070dab5b83e300909fb3244e11e7712d6c9ff6a1bc105548b2a71834a6849d5209ce6ca21b4c8256d9e3b04f7d02407d6f0dc45de7e371c"
+}

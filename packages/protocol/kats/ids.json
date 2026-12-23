@@ -1,0 +1,60 @@
+{
+  "chainId": 31337,
+  "contract": "0x2df3e7ed304d21c6d6fdeb6c3a49d005cd347f8f",
+  "agent": "0x5be1c48120492882fff120ea56abca1e7c6a6ece",
+  "nonce": "4",
+  "workId": "0x40bf4301cd2ef94a0ddf9b46d3e39b34f6282b60f46a097d56c1685da338f1fe",
+  "auditWorkId": "0x2ce1b92b1ac635d70ac1b0ecb8541d5559e52c29759a90ca22f11f3f5291bfaa",
+  "auditTurnIndex": 5,
+  "auditDisputeId": "0x9fed50350c5f90857e496e1120e24fae972fd0fe7a3d14c45103ab02184e16f4",
+  "prices": [
+    {
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "priceInPerM": "5",
+      "priceOutPerM": "5",
+      "cost": "0"
+    },
+    {
+      "inputTokens": 1,
+      "outputTokens": 0,
+      "priceInPerM": "1",
+      "priceOutPerM": "1",
+      "cost": "1"
+    },
+    {
+      "inputTokens": 1000,
+      "outputTokens": 500,
+      "priceInPerM": "2000000000000000000",
+      "priceOutPerM": "6000000000000000000",
+      "cost": "5000000000000000"
+    },
+    {
+      "inputTokens": 999999,
+      "outputTokens": 1,
+      "priceInPerM": "1",
+      "priceOutPerM": "1",
+      "cost": "1"
+    },
+    {
+      "inputTokens": 1000000,
+      "outputTokens": 0,
+      "priceInPerM": "7",
+      "priceOutPerM": "9",
+      "cost": "7"
+    },
+    {
+      "inputTokens": 3,
+      "outputTokens": 7,
+      "priceInPerM": "1000000000000000001",
+      "priceOutPerM": "3",
+      "cost": "3000000000001"
+    }
+  ],
+  "flops": {
+    "parameters": "134515008",
+    "inputTokens": 100,
+    "outputTokens": 28,
+    "flopsUsed": "34435842048"
+  }
+}

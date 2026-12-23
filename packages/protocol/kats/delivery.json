@@ -1,0 +1,8 @@
+{
+  "chainId": 31337,
+  "verifyingContract": "0x2df3e7ed304d21c6d6fdeb6c3a49d005cd347f8f",
+  "redemptionId": "0x56af1bfb9d25fcb7f47cbb1a07644bc766a5bb281b4327d76bc59f9f64a32d0e",
+  "digest": "0x0f2e1f90d8a3e9e0a759210815df64d82c31765aff766506846c5b7ade73cdab",
+  "signer": "0x33925325bffd471b10a6aca41488dab6e6a3d4e9",
+  "signature": "0xb0cac82ec0a5073cdc8c35c8f68af47f6593bc49960fe65a51bbc3913b9d56421139277558983e3ea23f877683ea47f144d00579ee2743c256933e2392e989da1b"
+}

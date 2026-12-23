@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+/* Colours come from src/config/brand.ts: the root layout writes them on <html> as --brand-*. */
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-bg: var(--brand-bg);
+  --color-fg: var(--brand-fg);
+  --color-accent: var(--brand-accent);
+  --color-muted: var(--brand-muted);
+  --color-panel: var(--brand-panel);
+  --color-danger: var(--brand-danger);
+  --color-ok: var(--brand-ok);
+  --color-line: color-mix(in srgb, var(--brand-fg) 12%, var(--brand-bg));
+  --color-line-strong: color-mix(in srgb, var(--brand-fg) 46%, var(--brand-bg));
+  --color-raised: color-mix(in srgb, var(--brand-fg) 7%, var(--brand-panel));
+  --font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-code), ui-monospace, Menlo, Consolas, monospace;
+}
+@theme {
+  --radius-none: 0;
+  --radius-card: 0.5rem;
+  --font-weight-bold: 500;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 2.25rem;
+}
+
+@layer base {
+  html { background: var(--brand-bg); color: var(--brand-fg); color-scheme: dark; scroll-padding-top: 5rem; }
+  body { @apply font-sans text-base leading-normal antialiased; overflow-wrap: anywhere; }
+  ::selection { background: var(--brand-accent); color: var(--brand-bg); }
+  :focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 3px; }
+  button, [role="button"], select, summary { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  h1, h2, h3 { text-wrap: balance; line-height: 1.15; letter-spacing: -0.01em; }
+  strong, b { font-weight: 500; }
+  code, pre, kbd { @apply font-mono; }
+  /* Every fully bordered box has the same soft corner. Utilities such as rounded-full win over this. */
+  :where(.border) { border-radius: var(--radius-card); }
+  p, li { text-wrap: pretty; }
+  dialog::backdrop { background: color-mix(in srgb, var(--brand-bg) 82%, transparent); }
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
+}
+
+@utility tnum { font-variant-numeric: tabular-nums; }
+
+@keyframes blink-block { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.25; } }
+@utility animate-block { animation: blink-block 1.1s steps(1) infinite; }
+
+/* A light edge shows that a wide table goes on. It disappears at the end of the scroll, where the first two layers cover it. */
+@utility scroll-hint {
+  background:
+    linear-gradient(to right, var(--brand-bg) 30%, transparent) left / 3rem 100% no-repeat local,
+    linear-gradient(to left, var(--brand-bg) 30%, transparent) right / 3rem 100% no-repeat local,
+    linear-gradient(to right, color-mix(in srgb, var(--brand-fg) 22%, transparent), transparent) left / 1rem 100% no-repeat scroll,
+    linear-gradient(to left, color-mix(in srgb, var(--brand-fg) 22%, transparent), transparent) right / 1rem 100% no-repeat scroll;
+}

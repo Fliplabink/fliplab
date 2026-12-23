@@ -1,0 +1,10 @@
+{
+  "architecture": "infer-reference/v1",
+  "dim": 128,
+  "heads": 4,
+  "layers": 3,
+  "ffn": 512,
+  "vocab": 1024,
+  "context_length": 4096,
+  "end_token": 256
+}

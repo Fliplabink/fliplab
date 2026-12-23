@@ -1,0 +1,17 @@
+{
+  "chainId": 31337,
+  "verifyingContract": "0x2df3e7ed304d21c6d6fdeb6c3a49d005cd347f8f",
+  "sessionId": "0x453dda372702f5d6a47c680866389fe49f568a9a4dd44544c44ea492cbda8374",
+  "result": {
+    "transcriptRoot": "0x92df99b1b15daa02b2601e39800d18fa36e713c8a27b45f68392865a9421fc69",
+    "fingerprintCommitment": "0xa25572397d75154f57599f1f73bcc295e3a0abe223340905131ff3a5ae22d981",
+    "evidenceHash": "0x9e64d13100d27ec0997a986cde62c9667db0d27d2e614699771fdc84aa05d1e1",
+    "turns": 7,
+    "inputTokens": 123456,
+    "outputTokens": 7890,
+    "flopsUsed": "123456789012345678901234567890"
+  },
+  "digest": "0x9b53b1561a96c8fd9c296c9228c82393ff53388b0d52fd9eda0322af32cab2c1",
+  "signer": "0x33925325bffd471b10a6aca41488dab6e6a3d4e9",
+  "signature": "0x8ca687768282458b87971b6e4d6422bc57561819a7749b05d330b768cd359b0062bc25ad74834daabc13c3e0230996e4d875425abb98da52d700ba10aa4910021b"
+}

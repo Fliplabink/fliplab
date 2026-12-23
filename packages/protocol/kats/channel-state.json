@@ -1,0 +1,14 @@
+{
+  "chainId": 31337,
+  "verifyingContract": "0x2df3e7ed304d21c6d6fdeb6c3a49d005cd347f8f",
+  "state": {
+    "channelId": "0x2ce1b92b1ac635d70ac1b0ecb8541d5559e52c29759a90ca22f11f3f5291bfaa",
+    "nonce": "3",
+    "cumulativeAmount": "5000000000000000001",
+    "transcriptRoot": "0x92df99b1b15daa02b2601e39800d18fa36e713c8a27b45f68392865a9421fc69",
+    "turnCount": 3
+  },
+  "digest": "0x47a3aa29fa8dc5c7338081ae2b7572d3980f60af42548100d542e0f9a43a9c0a",
+  "signer": "0x33925325bffd471b10a6aca41488dab6e6a3d4e9",
+  "signature": "0xfac810ff4aeaa8599dbcba37540b4b1b94bacfd8bed7a726d586d48b9c3205830ba7029d3da5ed01c3662758c85a76f56af2bdb61892161362a7e740e6abe7b51b"
+}

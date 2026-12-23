@@ -1,0 +1,7 @@
+packages:
+  - apps/*
+  - services/*
+  - packages/*
+  - demo
+  - "!packages/sdk-py"
+  - "!services/auditor"

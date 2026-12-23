@@ -1,0 +1,83 @@
+{
+  "token": {
+    "decimals": 18,
+    "totalSupply": "1000000000000000000000000000"
+  },
+  "miner": {
+    "minMinerStake": "10000000000000000000000",
+    "capacityBondPerGn": "1000000000000000000",
+    "maxOpenExposureBps": 5000,
+    "unstakeDelay": 864000,
+    "livenessSlashBps": 100,
+    "maxEndpointBytes": 200
+  },
+  "verifier": {
+    "minVerifierStake": "25000000000000000000000",
+    "quorumK": 2,
+    "minSetSize": 3,
+    "unstakeDelay": 864000
+  },
+  "session": {
+    "confirmWindow": 86400,
+    "submitGrace": 600
+  },
+  "channel": {
+    "challengePeriod": 86400,
+    "maxDuration": 2592000
+  },
+  "split": {
+    "minerBps": 8500,
+    "auditBps": 100,
+    "networkBps": 1400
+  },
+  "dispute": {
+    "challengeWindow": 604800,
+    "responseDeadline": 7200,
+    "evidenceDeadline": 7200,
+    "appealWindow": 172800,
+    "challengeBond": "100000000000000000000",
+    "challengerBountyBps": 0
+  },
+  "audit": {
+    "rateBps": 250,
+    "perVerdictFee": "1000000000000000000",
+    "epochLength": 86400,
+    "commitGrace": 3600,
+    "revealGrace": 21600,
+    "anchorBlocks": 20
+  },
+  "staking": {
+    "stakerUnstakeDelay": 604800
+  },
+  "reward": {
+    "eraLength": 63072000,
+    "dailyRelease0": "100000000000000000000000",
+    "eraHalvings": 5,
+    "epochLength": 86400,
+    "rootChallengeWindow": 172800,
+    "splitBps": {
+      "miners": 7500,
+      "verifiers": 1000,
+      "agents": 1000,
+      "stakers": 500
+    }
+  },
+  "units": {
+    "maxDuration": 2592000,
+    "deliveryGrace": 86400
+  },
+  "governance": {
+    "timelockDelay": 172800
+  },
+  "evidence": {
+    "retentionAfterWindow": 604800,
+    "maxBytes": 67108864
+  },
+  "indexer": {
+    "confirmDepth": 20
+  },
+  "faucet": {
+    "amount": "1000000000000000000000",
+    "cooldown": 86400
+  }
+}

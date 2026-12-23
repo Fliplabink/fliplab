@@ -1,0 +1,460 @@
+{
+  "fingerprints": {
+    "infer-ref-a": {
+      "modelId": "infer-ref-a",
+      "modelHash": "0x3e8e8ce4d17cb46fee9ba2d9c7005c31f91d06f7b83db476126f49871648858f",
+      "runtime": "reference",
+      "measuredAt": "2026-12-21T21:00:48Z",
+      "machine": "x86_64, 4 CPUs, numpy 2.4.6",
+      "prompts": 20,
+      "outputTokens": 639,
+      "chunkTopK": 128,
+      "chunkTokens": 32,
+      "honest": {
+        "float32 prefill": {
+          "chunks": 33,
+          "exponentPlusSignMismatches": {
+            "min": 0,
+            "mean": 0.0,
+            "max": 0
+          },
+          "mantissaMean": {
+            "min": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          },
+          "mantissaMedian": {
+            "min": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          }
+        },
+        "float64 prefill": {
+          "chunks": 33,
+          "exponentPlusSignMismatches": {
+            "min": 0,
+            "mean": 0.0,
+            "max": 0
+          },
+          "mantissaMean": {
+            "min": 0.0,
+            "mean": 0.0005,
+            "max": 0.0078
+          },
+          "mantissaMedian": {
+            "min": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          }
+        }
+      },
+      "otherModels": {
+        "infer-ref-b": {
+          "chunks": 33,
+          "exponentPlusSignMismatches": {
+            "min": 158,
+            "mean": 180.5758,
+            "max": 196
+          },
+          "mantissaMean": {
+            "min": 8.25,
+            "mean": 27.8077,
+            "max": 54.5
+          },
+          "mantissaMedian": {
+            "min": 6.0,
+            "mean": 26.303,
+            "max": 70.0
+          },
+          "chunksRejected": "33/33"
+        }
+      },
+      "tolerance": {
+        "maxExpMismatches": 39,
+        "maxMantissaMean": 2.07,
+        "maxMantissaMedian": 1.5
+      },
+      "honestChunksAccepted": "66/66",
+      "seconds": 8.8,
+      "reducedPrecision": {
+        "8-bit weights": {
+          "chunks": 33,
+          "exponentPlusSignMismatches": {
+            "min": 0,
+            "mean": 3.1212,
+            "max": 6
+          },
+          "mantissaMean": {
+            "min": 0.5565,
+            "mean": 0.9837,
+            "max": 3.6694
+          },
+          "mantissaMedian": {
+            "min": 0.0,
+            "mean": 0.9091,
+            "max": 2.0
+          },
+          "chunksRejected": "2/33"
+        },
+        "4-bit weights": {
+          "chunks": 33,
+          "exponentPlusSignMismatches": {
+            "min": 27,
+            "mean": 46.1212,
+            "max": 66
+          },
+          "mantissaMean": {
+            "min": 8.6122,
+            "mean": 13.3751,
+            "max": 24.6988
+          },
+          "mantissaMedian": {
+            "min": 7.0,
+            "mean": 10.5758,
+            "max": 19.0
+          },
+          "chunksRejected": "33/33"
+        }
+      }
+    },
+    "infer-ref-b": {
+      "modelId": "infer-ref-b",
+      "modelHash": "0x5395da3311880ec596f4d57e194975c4e4f49025134806b8dc0732f0cb041f75",
+      "runtime": "reference",
+      "measuredAt": "2026-12-21T21:01:05Z",
+      "machine": "x86_64, 4 CPUs, numpy 2.4.6",
+      "prompts": 20,
+      "outputTokens": 646,
+      "chunkTopK": 128,
+      "chunkTokens": 32,
+      "honest": {
+        "float32 prefill": {
+          "chunks": 32,
+          "exponentPlusSignMismatches": {
+            "min": 0,
+            "mean": 0.0,
+            "max": 0
+          },
+          "mantissaMean": {
+            "min": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          },
+          "mantissaMedian": {
+            "min": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          }
+        },
+        "float64 prefill": {
+          "chunks": 32,
+          "exponentPlusSignMismatches": {
+            "min": 0,
+            "mean": 0.0,
+            "max": 0
+          },
+          "mantissaMean": {
+            "min": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          },
+          "mantissaMedian": {
+            "min": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          }
+        }
+      },
+      "otherModels": {
+        "infer-ref-a": {
+          "chunks": 32,
+          "exponentPlusSignMismatches": {
+            "min": 160,
+            "mean": 181.6875,
+            "max": 202
+          },
+          "mantissaMean": {
+            "min": 8.25,
+            "mean": 27.1369,
+            "max": 57.6667
+          },
+          "mantissaMedian": {
+            "min": 6.0,
+            "mean": 23.7188,
+            "max": 45.0
+          },
+          "chunksRejected": "32/32"
+        }
+      },
+      "tolerance": {
+        "maxExpMismatches": 40,
+        "maxMantissaMean": 2.06,
+        "maxMantissaMedian": 1.5
+      },
+      "honestChunksAccepted": "64/64",
+      "seconds": 14.2,
+      "reducedPrecision": {
+        "8-bit weights": {
+          "chunks": 32,
+          "exponentPlusSignMismatches": {
+            "min": 1,
+            "mean": 5.8125,
+            "max": 13
+          },
+          "mantissaMean": {
+            "min": 0.728,
+            "mean": 1.3153,
+            "max": 6.2727
+          },
+          "mantissaMedian": {
+            "min": 1.0,
+            "mean": 1.125,
+            "max": 3.0
+          },
+          "chunksRejected": "3/32"
+        },
+        "4-bit weights": {
+          "chunks": 32,
+          "exponentPlusSignMismatches": {
+            "min": 35,
+            "mean": 63.0312,
+            "max": 92
+          },
+          "mantissaMean": {
+            "min": 9.1948,
+            "mean": 14.668,
+            "max": 32.4328
+          },
+          "mantissaMedian": {
+            "min": 7.0,
+            "mean": 11.8438,
+            "max": 24.0
+          },
+          "chunksRejected": "32/32"
+        }
+      }
+    },
+    "qwen2.5-0.5b-instruct": {
+      "modelId": "qwen2.5-0.5b-instruct",
+      "modelHash": "0xe702c869285f94912fd8f9bcd717750649f6876070dbaadfbe4e22181852696f",
+      "runtime": "transformers",
+      "measuredAt": "2026-12-22T07:43:12Z",
+      "machine": "x86_64, 4 CPUs, numpy 2.4.6",
+      "prompts": 20,
+      "outputTokens": 1762,
+      "chunkTopK": 128,
+      "chunkTokens": 32,
+      "honest": {
+        "same weights, bfloat16 prefill": {
+          "chunks": 57,
+          "exponentPlusSignMismatches": {
+            "min": 1,
+            "mean": 3.4035,
+            "max": 9
+          },
+          "mantissaMean": {
+            "min": 1.0,
+            "mean": 1.3314,
+            "max": 2.032
+          },
+          "mantissaMedian": {
+            "min": 1.0,
+            "mean": 1.0175,
+            "max": 2.0
+          }
+        },
+        "same weights, float32 prefill": {
+          "chunks": 57,
+          "exponentPlusSignMismatches": {
+            "min": 0,
+            "mean": 3.1754,
+            "max": 8
+          },
+          "mantissaMean": {
+            "min": 0.9291,
+            "mean": 1.4382,
+            "max": 2.6063
+          },
+          "mantissaMedian": {
+            "min": 1.0,
+            "mean": 1.0702,
+            "max": 2.0
+          }
+        }
+      },
+      "otherModels": {
+        "qwen2.5-0.5b (base model, same shape)": {
+          "chunks": 57,
+          "exponentPlusSignMismatches": {
+            "min": 30,
+            "mean": 67.4737,
+            "max": 139
+          },
+          "mantissaMean": {
+            "min": 10.2442,
+            "mean": 23.5562,
+            "max": 52.2857
+          },
+          "mantissaMedian": {
+            "min": 7.0,
+            "mean": 19.6491,
+            "max": 57.0
+          },
+          "chunksRejected": "57/57"
+        },
+        "same model, weights rounded to 4 bits": {
+          "chunks": 57,
+          "exponentPlusSignMismatches": {
+            "min": 60,
+            "mean": 93.7018,
+            "max": 136
+          },
+          "mantissaMean": {
+            "min": 19.5833,
+            "mean": 27.0038,
+            "max": 51.8
+          },
+          "mantissaMedian": {
+            "min": 13.0,
+            "mean": 22.1404,
+            "max": 57.0
+          },
+          "chunksRejected": "57/57"
+        }
+      },
+      "tolerance": {
+        "maxExpMismatches": 14,
+        "maxMantissaMean": 4.52,
+        "maxMantissaMedian": 3.25
+      },
+      "honestChunksAccepted": "114/114",
+      "seconds": 86.2,
+      "notUsedForTolerance": {
+        "same model, weights rounded to 8 bits": {
+          "chunks": 57,
+          "exponentPlusSignMismatches": {
+            "min": 1,
+            "mean": 6.0526,
+            "max": 13
+          },
+          "mantissaMean": {
+            "min": 1.84,
+            "mean": 2.7843,
+            "max": 4.6083
+          },
+          "mantissaMedian": {
+            "min": 1.0,
+            "mean": 2.1404,
+            "max": 4.0
+          },
+          "chunksRejected": "1/57"
+        }
+      }
+    }
+  },
+  "lighthouse": {
+    "tool": "lighthouse 13.9.1",
+    "formFactor": "mobile",
+    "throttling": "simulate",
+    "measuredAt": "2026-12-21T23:12:20Z",
+    "target": "Demo stack on 127.0.0.1:3000, all services and the browser on one machine with 4 CPUs",
+    "pages": {
+      "/": {
+        "performance": {
+          "runs": [
+            0.97,
+            0.96,
+            0.96
+          ],
+          "median": 0.96
+        },
+        "accessibility": {
+          "runs": [
+            1,
+            1,
+            1
+          ],
+          "median": 1
+        },
+        "bestPractices": {
+          "runs": [
+            1,
+            1,
+            1
+          ],
+          "median": 1
+        },
+        "seo": {
+          "runs": [
+            0.69,
+            0.69,
+            0.69
+          ],
+          "median": 0.69
+        },
+        "medianMetrics": {
+          "firstContentfulPaintMs": 907,
+          "largestContentfulPaintMs": 907,
+          "totalBlockingTimeMs": 210,
+          "cumulativeLayoutShift": 0
+        }
+      },
+      "/inference": {
+        "performance": {
+          "runs": [
+            0.96,
+            0.95,
+            0.94
+          ],
+          "median": 0.95
+        },
+        "accessibility": {
+          "runs": [
+            1,
+            1,
+            1
+          ],
+          "median": 1
+        },
+        "bestPractices": {
+          "runs": [
+            1,
+            1,
+            1
+          ],
+          "median": 1
+        },
+        "seo": {
+          "runs": [
+            0.58,
+            0.58,
+            0.58
+          ],
+          "median": 0.58
+        },
+        "medianMetrics": {
+          "firstContentfulPaintMs": 758,
+          "largestContentfulPaintMs": 758,
+          "totalBlockingTimeMs": 258,
+          "cumulativeLayoutShift": 0.002
+        }
+      }
+    },
+    "underLoad": {
+      "note": "Runs about ten minutes earlier, while other test suites used the same CPUs",
+      "performance": {
+        "/": [
+          0.79,
+          0.92,
+          0.92
+        ],
+        "/inference": [
+          0.88,
+          0.89,
+          0.85
+        ]
+      }
+    },
+    "note": "SEO: robots.txt blocks indexing of every build that is not mainnet. On /inference the page description is also sent after the head, which Lighthouse counts as missing."
+  }
+}
