@@ -68,6 +68,7 @@ Channels that are open keep their price.
 Rehearsed from an empty folder to its first pay on a copy of Robinhood Chain, with the real vLLM engine on a processor.
 The steps on a graphics card passed in the GPU test. **Both together, on a rented machine and the real chain, have not been done yet.**
 
-Build the files with
+Visitors download the files from `/files/` on the website (`apps/web/public/files`). A test fails when they are older than the sources.
+Build them again with
 
-    python3 miner/one-file/build.py OUT_DIR --name fliplab-miner --symbol FLIP --server <the marketplace's server> --site https://www.fliplab.ink
+    python3 miner/one-file/build.py apps/web/public/files --name fliplab-miner --symbol FLIP --server <the marketplace's server> --site https://www.fliplab.ink

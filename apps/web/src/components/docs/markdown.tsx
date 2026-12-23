@@ -9,6 +9,7 @@ const inline = (text: string | Span[]): ReactNode[] =>
     if (s.kind === "code") return <code key={i} className="rounded border border-line bg-panel px-1.5 py-0.5 text-[0.88em]">{s.text}</code>;
     if (s.kind === "bold") return <strong key={i}>{inline(s.spans)}</strong>;
     const cls = "text-accent underline decoration-accent/40 underline-offset-4 hover:text-fg";
+    if (s.href.startsWith("/files/")) return <a key={i} href={s.href} download className={cls}>{s.text}</a>;
     return s.href.startsWith("https:") ? <a key={i} href={s.href} rel="noreferrer" className={cls}>{s.text}</a> : <Link key={i} href={s.href} className={cls}>{s.text}</Link>;
   });
 

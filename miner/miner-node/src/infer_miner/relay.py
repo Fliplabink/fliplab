@@ -1,6 +1,6 @@
 """Reaches customers without a public address: one outgoing connection to a relay, which passes their requests to this node.
 
-The other half is services/relay/relay.mjs. The relay sees what passes through it, as any server in front of a miner would. It cannot change
+The other half is relay.mjs. The relay sees what passes through it, as any server in front of a miner would. It cannot change
 a request or a result unnoticed, because buyers sign the one and this miner signs the other. This side does not trust it either:
 only the routes that are public anyway can be asked for, and only of this node.
 """

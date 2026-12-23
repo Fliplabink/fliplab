@@ -16,8 +16,8 @@ export const bannedWords = {
 };
 
 /** The product name comes from brand.ts, the environment or params, so that a rename is one edit. */
-// apps/web/public/brand/ is drawn from brand.ts by apps/web/scripts/gen-brand.mjs.
-const brandExempt = (p) => /(^|\/)config\//.test(p) || /^docs\//.test(p) || /^deployments\//.test(p) || /^apps\/web\/public\/brand\//.test(p) || ["README.md", "LICENSE", "THIRD_PARTY_NOTICES.md"].includes(p);
+// apps/web/public/brand/ is drawn from brand.ts by apps/web/scripts/gen-brand.mjs. apps/web/public/files/ is built by miner/one-file/build.py.
+const brandExempt = (p) => /(^|\/)config\//.test(p) || /^docs\//.test(p) || /^deployments\//.test(p) || /^apps\/web\/public\/(brand|files)\//.test(p) || ["README.md", "LICENSE", "THIRD_PARTY_NOTICES.md"].includes(p);
 export const brandGrep = {
   name: "brand",
   what: 'The product name and ticker appear only in config/, deploy config and docs/',

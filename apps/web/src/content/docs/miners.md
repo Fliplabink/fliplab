@@ -6,6 +6,29 @@ Run open-weight models on your own GPUs, set your own prices and receive {{pct:s
 > **What a miner earns today:** {{pct:split.minerBps}} of what customers pay, and nothing else. There are no daily rewards on Robinhood Chain. Without customers there is no income, while power and stake still cost you.
 {{/rh}}
 
+{{#rh}}
+## The easy way: one file
+
+Anyone can be a miner. Nobody has to approve you. You do not need your own graphics card either: you can rent one by the hour, and a phone is enough to set it up.
+
+**Download:** [the notebook for a phone or computer](/files/fliplab-miner.ipynb), or [the script for a terminal](/files/fliplab-miner.sh).
+
+1. **Rent a machine** with one NVIDIA RTX 3090, CUDA 13.0 or higher, at least 40 GB of disk, on-demand, and an image with Jupyter. You pay its owner for every hour, with or without customers.
+2. **Upload the notebook** on the machine's Jupyter page and open it. Tap **Run**, then **Run All Cells**.
+3. **Wait about 7 minutes.** It installs what it needs and tests the card. It asks for money only after the test has passed.
+4. **Save the key file** the page shows you. It is your miner's wallet. Never show it to anybody. Without it, your stake and earnings are lost when the machine is gone.
+5. **Send what the page asks for** to the address it shows, on Robinhood Chain: {{ticker}} for the stake and 0.0001 ETH for network costs.
+6. Within a few minutes it says **LIVE**. You can lock your phone. The rented machine has to stay on.
+
+To see how it is, run the notebook again. To stop, open the file whose name ends in **LEAVE** and run that. Do not end the rental before the page says so, or you can lose your stake. The stake is free {{time:miner.unstakeDelay}} after you ask for it.
+
+- It can register only once the marketplace is open. Started earlier, it waits, and the rental costs money meanwhile.
+- The owner of the rented machine could read what is on it, also the key. Use this wallet for the miner only.
+- The graphics card part and the rest have each been tested. The whole way on a rented card and the real chain has not been done yet.
+
+The rest of this page is for people who set up their own server, and explains the stake and its risks for everybody.
+{{/rh}}
+
 ## Before you start
 
 - A machine with an NVIDIA GPU that fits your model. The network does not publish hardware recommendations it has not measured, so test your model and context length first.
@@ -23,7 +46,7 @@ These are token amounts, so what they are worth moves with the price. The value 
 
 Open work is limited to {{pct:miner.maxOpenExposureBps}} of your stake at any time, counted by what buyers paid. Work stays open until its challenge window ends, so your stake limits how much you can serve per week.
 
-## Set up
+## Set up your own server
 
 1. Install the node from the source code:
 

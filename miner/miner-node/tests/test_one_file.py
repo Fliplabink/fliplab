@@ -164,3 +164,13 @@ def test_a_machine_that_fails_says_so(tmp_path, monkeypatch):
         time.sleep(0.05)
     assert s["title"] == "This machine did not work" and "code 1" in s["lines"][0]
     assert not (folder / "key").exists() and not s["address"]
+
+
+def test_the_download_on_the_website_is_built_from_these_sources():
+    folder = ONE_FILE.parents[1] / "apps/web/public/files"
+    notebook = next(folder.glob("*.ipynb"), None)
+    if notebook is None:
+        pytest.skip("this copy of the repository has no built files")
+    script = notebook.with_suffix(".sh").read_text(encoding="utf-8")
+    settings = json.loads(next(x for x in script.splitlines() if x.startswith("printf '%s\\n' '{")).split("'")[3])
+    assert (notebook.read_text(encoding="utf-8"), script) == build.build(**settings), "run miner/one-file/build.py again, see docs/one-file-miner.md"
