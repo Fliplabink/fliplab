@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useAccount } from "wagmi";
 import { useEffect, useState, type ReactNode } from "react";
 import { Mark } from "@/components/brand/mark";
-import { XLink } from "@/components/brand/x-link";
+import { SocialLinks } from "@/components/brand/social-links";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { cn } from "@/components/ui/cn";
@@ -92,11 +92,11 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
       </aside>
       <div className="flex min-h-dvh min-w-0 flex-col">
-        <header className="sticky top-0 z-20 flex min-h-16 items-center justify-between gap-3 border-b border-line bg-bg/85 px-4 backdrop-blur-md sm:px-8">
+        <header className="sticky top-0 z-20 flex min-h-16 items-center justify-between gap-2 border-b border-line bg-bg/85 sm:gap-3 px-4 backdrop-blur-md sm:px-8">
           <Link href="/" className="lg:hidden" aria-label={`${brand.name}, home`}><Mark className="size-7" /></Link>
           <p className="hidden items-center gap-2 text-xs text-muted sm:flex"><span aria-hidden className={`size-1.5 rounded-full ${getDeployment() ? "bg-accent" : "bg-muted"}`} />{chain.name}{!started && ", not started"}</p>
-          <div className="flex items-center gap-2">
-            <XLink />
+          <div className="flex items-center gap-1 sm:gap-2">
+            <SocialLinks className="max-[22rem]:hidden" />
             {/* Before the start there is nothing to do with a wallet, so the button steps back. */}
             <ConnectButton size="sm" on={on} quiet={!getDeployment()} />
             <Button size="sm" variant="ghost" className="lg:hidden" aria-haspopup="dialog" onClick={() => setMenu(true)}>Menu</Button>
@@ -104,8 +104,9 @@ export function Shell({ children }: { children: ReactNode }) {
         </header>
         <NetworkGuard />
         <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[88rem] flex-1 px-4 py-8 outline-none sm:px-8"><PageSlot><MarketGate>{children}</MarketGate></PageSlot></main>
-        <footer className="border-t border-line px-4 py-3 text-xs text-muted sm:px-8">
+        <footer className="flex items-center justify-between gap-4 border-t border-line px-4 py-2 text-xs text-muted sm:px-8">
           <p>{copy.notAudited} <Link href="/docs/trust" className="text-fg underline underline-offset-4">What you are trusting</Link></p>
+          <SocialLinks className="-mr-2" />
         </footer>
       </div>
       <Modal open={menu} onClose={() => setMenu(false)} title="Menu" side><Nav label="Mobile" /></Modal>

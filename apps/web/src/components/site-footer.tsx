@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { Mark } from "@/components/brand/mark";
-import { XLink } from "@/components/brand/x-link";
+import { SocialLinks } from "@/components/brand/social-links";
 import { brand } from "@/config/brand";
 import { copy } from "@/config/copy";
 
-const outside = [["GitHub", brand.links.github]].filter(([, href]) => href) as [string, string][];
 const a = copy.landing.actions;
 /** The app's own menu lists every page. Here are the ones a visitor looks for. */
 const groups: { title: string; items: [string, string][] }[] = [
@@ -30,7 +29,7 @@ export function SiteFooter() {
         </div>
         <div className="mt-16 flex flex-wrap justify-between gap-x-10 gap-y-3 border-t border-line pt-6 text-sm text-muted">
           <p>{copy.landing.footer}</p>
-          <div className="flex items-center gap-6">{outside.map(([n, h]) => <a key={h} href={h} rel="noreferrer" className="hover:text-fg">{n}</a>)}<XLink className="-my-2 max-sm:-ml-2.5 sm:-mr-2.5" /></div>
+          <SocialLinks className="-my-2 max-sm:-ml-2 sm:-mr-2.5" />
         </div>
       </div>
     </footer>

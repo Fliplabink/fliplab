@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Mark } from "@/components/brand/mark";
-import { XLink } from "@/components/brand/x-link";
+import { SocialLinks } from "@/components/brand/social-links";
 import { LinkButton } from "@/components/ui/button";
 import { brand } from "@/config/brand";
 import { copy } from "@/config/copy";
@@ -18,7 +18,7 @@ export function SiteHeader() {
           {links.map(([name, href]) => <Link key={href} href={href} prefetch={false} className="rounded-full px-3 py-1.5 text-muted transition-colors hover:bg-raised hover:text-fg">{name}</Link>)}
         </nav>
         <div className="flex items-center gap-1 justify-self-end sm:gap-2">
-          <XLink />
+          <SocialLinks className="max-[21.5rem]:hidden" />
           <LinkButton href="/app" prefetch={false} size="sm">{a.app}</LinkButton>
           <details className="group relative lg:hidden">
             <summary className="flex min-h-9 list-none items-center rounded-full border border-line bg-raised px-4 text-sm [&::-webkit-details-marker]:hidden">Menu</summary>
