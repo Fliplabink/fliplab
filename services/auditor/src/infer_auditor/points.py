@@ -105,6 +105,7 @@ class Points:
     def __init__(self, start: int, chain: Chain, store: Store, library: ModelLibrary, start_block: int, transport: httpx.AsyncBaseTransport | None = None, clock=time.time):
         self.start, self.chain, self.store, self.library, self.now = start, chain, store, library, clock
         self.transport = transport
+        self.token: str | None = None  # address of the contract that gets the shares, see minting.py
         store.script(SCHEMA)
         before = store.get("points_start")
         if before is not None and int(before) != start and store.rows("SELECT 1 FROM point_rounds LIMIT 1"):
@@ -340,7 +341,7 @@ class Points:
                 "tokensPerSecond": round(statistics.median(long), 1) if long else None,
             })
         return {
-            "start": self.start, "end": self.start + DAYS * DAY, "days": DAYS, "finishedDays": done, "final": self.final(), "roundsPerDay": ROUNDS,
+            "token": self.token, "start": self.start, "end": self.start + DAYS * DAY, "days": DAYS, "finishedDays": done, "final": self.final(), "roundsPerDay": ROUNDS,
             "pointsPerDay": text(DAILY), "mostPerMinerAndDay": text(PER_MINER), "given": text(sum(t["points"] for t in totals)),
             "miners": [{"miner": t["miner"], "points": text(t["points"]), "passed": t["passed"]} for t in totals], "models": models,
         }

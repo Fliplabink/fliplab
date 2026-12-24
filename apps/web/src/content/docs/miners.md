@@ -134,7 +134,7 @@ Two of these can happen to an honest miner whose machine is down. Keep the node 
 
 For 30 days from 24 December 2026, every registered miner with its full stake gets a test question once an hour and earns [{{early}}](/points) for each reply that passes our check. There is nothing to switch on. The miner must run and serve a model of at least one billion parameters that our auditor can check, as the ready-made miners do.
 
-{{early}} is a test token. Our server keeps the balances for now, and it cannot be sent or sold. We plan to give one coin of {{own}} for each, but that network has no date, and without it {{early}} is worth nothing. Read the rules in the [whitepaper](/whitepaper) first.
+{{early}} is a test token on Robinhood Chain. It arrives at your miner's address after each day and cannot be sent or sold. We plan to give one coin of {{own}} for each, but that network has no date, and without it {{early}} is worth nothing. Read the rules in the [whitepaper](/whitepaper) first.
 {{/rh}}
 
 ## Leaving

@@ -1,6 +1,6 @@
 # {{own}}: a network for AI compute that can be checked
 
-Version 1.6, 24 December 2026
+Version 1.7, 24 December 2026
 
 > The network described here has not started, and nobody outside the project has audited its software.
 
@@ -150,7 +150,7 @@ Moving is a choice. The contracts on Robinhood Chain have no end date, and work 
 
 A market without miners finds no customers, and miners without customers do not stay. For 30 days from 24 December 2026, miners can therefore mine {{early}} while they wait.
 
-**What {{early}} is.** The test token that miners earn for checked work before {{own}} starts. For now our server keeps the balances in a public list, and there is no token contract on a blockchain yet. {{early}} cannot be sent, sold or exchanged for {{ticker}} on Robinhood Chain. We plan to give one coin for each {{early}} in the first block of {{own}}. **That network does not exist yet and has no date. If it never starts, {{early}} is worth nothing.**
+**What {{early}} is.** The test token that miners earn for checked work before {{own}} starts. It is a contract on Robinhood Chain at `0x4563F121d33C7E7C9E152c29571125d8dDD1DB4f`. After each day our server puts into it what the miners earned. {{early}} cannot be sent, sold or exchanged for {{ticker}} on Robinhood Chain. We plan to give one coin for each {{early}} in the first block of {{own}}. **That network does not exist yet and has no date. If it never starts, {{early}} is worth nothing.**
 
 **How to mine it.**
 
@@ -165,7 +165,7 @@ A market without miners finds no customers, and miners without customers do not 
 
 **Several miners of one person.** Each one needs the full stake. A person with several stakes can collect several times, up to the daily limit of each. We cannot see whether two miners share one machine.
 
-**Who decides.** The questions, the checks and the list come from our own server, not from a contract. Everyone can read each reply's result and the list, but has to trust us for them. A miner that loses its stake for cheating loses all its {{early}}. A failed test question never costs any stake.
+**Who decides.** The questions and the checks come from our own server, and it decides who earned what. Everyone can read each reply's result and the list, but has to trust us for them. The contract holds our server to the daily limits above. It has no owner, and nobody can change it. A miner that loses its stake for cheating loses all its {{early}}. A failed test question never costs any stake.
 
 The list is on the [{{early}} page](/points). It is final 14 days after the last day, so that a dispute over the last paid work can still end first.
 
@@ -192,7 +192,7 @@ The list is on the [{{early}} page](/points). It is final 14 days after the last
 | Fingerprints on GPUs | Measured for two small models on one kind of card |
 | Miner software on a GPU | Passed two tests on a rented card. It has not served a customer yet |
 | Outside audit | None |
-| {{early}} for early miners | Started on 24 December 2026, for 30 days. The balances are in a list on our server, not in a contract. No coins have been given. The step that puts them into the first block is not built yet |
+| {{early}} for early miners | Started on 24 December 2026, for 30 days. The token contract is on Robinhood Chain since that day. No coins have been given. The step that puts them into the first block is not built yet |
 | Software upgrade of a running network | Not rehearsed |
 | Block explorer | None |
 

@@ -40,6 +40,7 @@ class Minting:
         # The same Chain object sends every transaction of this key, so that two threads never use one nonce.
         address = to_checksum_address(address)
         chain.addresses[CONTRACT] = address.lower()
+        points.token = address
         for w, contracts in zip(chain._w3s, chain._contracts):  # noqa: SLF001
             contracts[CONTRACT] = w.eth.contract(address=address, abi=ABI)
 
