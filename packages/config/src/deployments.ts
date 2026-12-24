@@ -11,7 +11,8 @@ export type Deployment = {
   chainId: number;
   startBlock: number;
   deployedAt: number;
-  contracts: Record<ContractName, Address>;
+  /** `MinerAccounts` makes the accounts that hold a miner's stake for its owner. Older deployments have none. */
+  contracts: Record<ContractName, Address> & { MinerAccounts?: Address };
   /** Extra ERC-20s allowed in hash-locked deals on this chain. */
   dealTokens: { address: Address; symbol: string; decimals: number }[];
   /** Amounts in base units that were set for this deployment and differ from params.ts, for example "miner.minMinerStake". */

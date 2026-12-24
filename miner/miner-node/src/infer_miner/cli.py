@@ -21,8 +21,19 @@ def cmd_run(_: argparse.Namespace) -> int:
     from .app import build_app
 
     s = _settings()
-    uvicorn.run(build_app(s), host=s.HOST, port=s.PORT, log_level="warning", timeout_graceful_shutdown=20)
-    return 0
+    app = build_app(s)
+    server = uvicorn.Server(uvicorn.Config(app, host=s.HOST, port=s.PORT, log_level="warning", timeout_graceful_shutdown=20))
+    replaced = []
+
+    def stop() -> None:
+        replaced.append(True)
+        server.should_exit = True
+
+    app.state.worker.on_replaced = stop
+    server.run()
+    if replaced:
+        print("error: the owner of this miner has authorized another mining key. This one has stopped", file=sys.stderr)
+    return 1 if replaced or not server.started else 0
 
 
 def cmd_register(_: argparse.Namespace) -> int:

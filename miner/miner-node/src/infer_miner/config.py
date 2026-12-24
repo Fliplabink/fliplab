@@ -9,6 +9,7 @@ from typing import Any, Literal, Mapping
 from urllib.parse import urlparse
 
 from eth_account import Account
+from eth_utils import is_address, is_checksum_address, is_checksum_formatted_address
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError, field_validator, model_validator
 
 from .models.registry import ModelSpec, parse_models
@@ -96,7 +97,10 @@ def check_private_key(v: SecretStr) -> SecretStr:
 
 
 class Settings(ChainSettings):
+    #: The key that does the work and pays the network's fees.
     MINER_PRIVATE_KEY: SecretStr
+    #: Address of the wallet that owns the stake and gets the earnings, when that is not the key above. Its own key is never needed.
+    OWNER_WALLET: str | None = None
     MODELS: tuple[ModelSpec, ...]
     #: A server that passes customers' requests to this node, for a machine without a public address. See relay.py.
     RELAY_URL: str | None = None
@@ -147,6 +151,8 @@ class Settings(ChainSettings):
     def _relay_endpoint(cls, data: Any) -> Any:
         """With a relay the public address follows from the miner's own address."""
         if isinstance(data, dict) and data.get("RELAY_URL") and not data.get("PUBLIC_ENDPOINT"):
+            if data.get("OWNER_WALLET"):
+                return {**data, "PUBLIC_ENDPOINT": str(data["RELAY_URL"]).rstrip("/")}  # completed by with_endpoint()
             key = data.get("MINER_PRIVATE_KEY")
             try:
                 miner = Account.from_key(key.get_secret_value() if isinstance(key, SecretStr) else key).address
@@ -154,6 +160,19 @@ class Settings(ChainSettings):
                 return data
             return {**data, "PUBLIC_ENDPOINT": endpoint(str(data["RELAY_URL"]).rstrip("/"), miner)}
         return data
+
+    def with_endpoint(self, miner: str) -> Settings:
+        """With an owner's wallet the miner's address is known only after a look at the chain."""
+        if self.OWNER_WALLET and self.RELAY_URL and self.PUBLIC_ENDPOINT == self.RELAY_URL:
+            return self.model_copy(update={"PUBLIC_ENDPOINT": endpoint(self.RELAY_URL, miner)})
+        return self
+
+    @field_validator("OWNER_WALLET")
+    @classmethod
+    def _wallet(cls, v: str | None) -> str | None:
+        if v and (not v.startswith("0x") or not is_address(v) or (is_checksum_formatted_address(v) and not is_checksum_address(v))):
+            raise ValueError("is not the address of a wallet, or it has a typing error")
+        return v
 
     @field_validator("GATEWAY_URL", "PUBLIC_ENDPOINT", "RELAY_URL")
     @classmethod
@@ -177,6 +196,8 @@ class Settings(ChainSettings):
             raise ValueError("PUBLIC_ENDPOINT must use https outside the local demo chain")
         if self.RELAY_URL and self.CHAIN_ID not in LOCAL and not self.RELAY_URL.startswith("https://"):
             raise ValueError("RELAY_URL must use https outside the local demo chain")
+        if self.OWNER_WALLET and self.MINER_STAKE is not None:
+            raise ValueError("MINER_STAKE cannot be used with OWNER_WALLET: the owner decides about the stake")
         if self.RELAY_URL and self.PORT == 0:
             raise ValueError("RELAY_URL needs a fixed PORT")
         if len(self.PUBLIC_ENDPOINT.encode()) > 200:

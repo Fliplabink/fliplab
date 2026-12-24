@@ -105,6 +105,7 @@ class Points:
     def __init__(self, start: int, chain: Chain, store: Store, library: ModelLibrary, start_block: int, transport: httpx.AsyncBaseTransport | None = None, clock=time.time):
         self.start, self.chain, self.store, self.library, self.now = start, chain, store, library, clock
         self.transport = transport
+        self._owners: dict[str, str] = {}
         self.token: str | None = None  # address of the contract that gets the shares, see minting.py
         store.script(SCHEMA)
         before = store.get("points_start")
@@ -253,12 +254,26 @@ class Points:
             good = isinstance(a["content"], str) and isinstance(a["finishReason"], str) and isinstance(tokens, list) and tokens and all(type(x) is int and 0 <= x < 2**31 for x in tokens)
             base64.b64decode(a["fingerprints"], validate=True)
             answer = {k: a[k] for k in ("content", "finishReason", "tokens", "fingerprints")}
-            good = good and p.signed_by_key(answer_message(self.chain.chain_id, t["miner"], t["id"], answer), body["signature"], t["miner"])
+            message = answer_message(self.chain.chain_id, t["miner"], t["id"], answer)
+            good = good and (p.signed_by_key(message, body["signature"], t["miner"]) or await self._signed_by_contract(t["miner"], message, p.to_bytes(body["signature"])))
         except (KeyError, TypeError, ValueError, RecursionError):
             good = False
         if not good:
             raise Refused("The reply is incomplete or not signed by the miner")
         return answer
+
+    async def _signed_by_contract(self, miner: str, message: Any, signature: bytes) -> bool:
+        """For a miner whose stake belongs to another wallet: it is a contract, which knows its mining key (ERC-1271)."""
+        if len(signature) != 65:
+            return False
+        for pause in (0, 1, 3):  # a node that does not answer is no fault of the miner
+            await asyncio.sleep(pause)
+            try:
+                if await asyncio.to_thread(self.chain.verify_contract_signature, miner, message, signature):
+                    return True
+            except ChainError:
+                pass
+        return False
 
     # --- checks ----------------------------------------------------------------------------------------------------------
     def run_checks(self) -> None:
@@ -355,7 +370,18 @@ class Points:
             "seconds": r["seconds"], "tokens": r["tokens"], "outcome": "waiting" if r["outcome"] == "answered" else r["outcome"], "reason": r["reason"], "right": None if r["correct"] is None else bool(r["correct"]),
         } for r in rows]
 
+    def _wallet(self, miner: str) -> str:
+        """Who gets the coins of this miner. An account of MinerAccounts.sol exists on this chain only, so it is its owner, who never changes."""
+        if miner not in self._owners:
+            owner = self.chain.call("MinerAccounts", "ownerOf", to_checksum_address(miner)).lower() if "MinerAccounts" in self.chain.addresses else p.ZERO_ADDRESS
+            self._owners[miner] = miner if owner == p.ZERO_ADDRESS else owner
+        return self._owners[miner]
+
     def payout(self) -> dict[str, Any]:
         """One coin for each point, in the smallest unit, in the order of the addresses. See FINAL_AFTER."""
-        balances = [{"address": to_checksum_address(t["miner"]), "amount": str(t["points"] * 10**15)} for t in sorted(self.totals(), key=lambda t: t["miner"])]
+        points: dict[str, int] = {}
+        for t in self.totals():
+            wallet = self._wallet(t["miner"])
+            points[wallet] = points.get(wallet, 0) + t["points"]
+        balances = [{"address": to_checksum_address(a), "amount": str(n * 10**15)} for a, n in sorted(points.items())]
         return {"chainId": self.chain.chain_id, "start": self.start, "final": self.final(), "total": str(sum(int(b["amount"]) for b in balances)), "balances": balances}

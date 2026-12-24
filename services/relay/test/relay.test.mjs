@@ -2,11 +2,13 @@
 import assert from "node:assert/strict";
 import http from "node:http";
 import { test } from "node:test";
+import { createPublicClient, custom, decodeFunctionData, encodeFunctionResult, parseAbi, recoverAddress } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import WebSocket from "ws";
 import { createFront } from "../../../scripts/server/front.mjs";
-import { createRelay, frame, KIND, loginMessage, unframe } from "../relay.mjs";
+import { contractSignatures, createRelay, frame, KIND, loginMessage, unframe } from "../relay.mjs";
 
+const abi = parseAbi(["function isValidSignature(bytes32 hash, bytes signature) view returns (bytes4)"]);
 const work = `0x${"ab".repeat(32)}`;
 const until = async (f) => {
   for (let i = 0; i < 300; i++, await new Promise((r) => setTimeout(r, 10))) if (await f()) return;
@@ -21,9 +23,9 @@ async function server(t, options = {}) {
   return { relay, host, base: `http://${host}` };
 }
 /** Logs in and calls `handle(head, body, reply)` for each request. */
-async function miner(s, handle = () => {}, { account = privateKeyToAccount(generatePrivateKey()), change = {} } = {}) {
+async function miner(s, handle = () => {}, { account = privateKeyToAccount(generatePrivateKey()), change = {}, address = account.address.toLowerCase() } = {}) {
   const socket = new WebSocket(`ws://${s.host}/m/connect`);
-  const seen = { address: account.address.toLowerCase(), account, socket, cancelled: [], requests: [], closed: false };
+  const seen = { address, account, socket, cancelled: [], requests: [], closed: false };
   socket.on("close", () => (seen.closed = true));
   const reply = await new Promise((resolve, reject) => {
     socket.on("error", reject);
@@ -87,6 +89,37 @@ test("only the owner of a registered address can take its place", async (t) => {
   registered = false;
   await until(() => m.closed);
   assert.equal((await fetch(`${s.base}/m/${m.address}/health`)).status, 503);
+});
+
+test("a miner that is a contract logs in with its mining key, until the key is replaced", async (t) => {
+  const address = `0x${"c0".repeat(20)}`;
+  const [key, stranger] = [0, 1].map(() => privateKeyToAccount(generatePrivateKey()));
+  let mining = key.address;
+  // The answers of a chain on which the contract is.
+  const client = createPublicClient({ transport: custom({ request: async ({ method, params }) => {
+    if (mining === null) throw new Error("no chain");
+    if (method === "eth_chainId") return "0x1237";
+    assert.equal(params[0].to, address);
+    const { args: [hash, signature] } = decodeFunctionData({ abi, data: params[0].data });
+    return encodeFunctionResult({ abi, result: (await recoverAddress({ hash, signature })) === mining ? "0x1626ba7e" : "0xffffffff" });
+  } }, { retryCount: 0 }) });
+  const s = await server(t, { contractSigned: contractSignatures(client), recheckMs: 50 });
+  assert.match((await miner(s, echo, { account: stranger, address })).reply.reason, /signature/);
+  assert.match((await miner(s, echo, { account: key, address, change: { host: "other.example" } })).reply.reason, /signature/);
+  const m = await miner(s, echo, { account: key, address });
+  assert.deepEqual([m.reply.type, s.relay.connected()], ["ready", [address]]);
+  mining = null; // the chain does not answer: the miner stays, and nobody new comes in
+  assert.match((await miner(s, echo, { account: key, address })).reply.reason, /cannot be read/);
+  await new Promise((r) => setTimeout(r, 150));
+  assert.equal(m.closed, false);
+  mining = stranger.address;
+  await until(() => m.closed);
+  assert.match((await miner(s, echo, { account: key, address })).reply.reason, /signature/);
+  assert.equal((await miner(s, echo, { account: stranger, address })).reply.type, "ready");
+});
+
+test("a server that cannot ask contracts takes keys only", async (t) => {
+  assert.match((await miner(await server(t), echo, { address: `0x${"c0".repeat(20)}` })).reply.reason, /signature/);
 });
 
 test("only the public routes of a miner exist", async (t) => {

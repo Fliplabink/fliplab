@@ -1,6 +1,6 @@
 # {{own}}: a network for AI compute that can be checked
 
-Version 1.7, 24 December 2026
+Version 1.8, 24 December 2026
 
 > The network described here has not started, and nobody outside the project has audited its software.
 
@@ -31,6 +31,10 @@ Running every job twice would settle the question and double the cost. {{name}} 
 4. **Settle.** The payment is split: 85% to the miner, 14% to verifiers, 1% to the audit pool. While no verifier is active, the audit pool gets the verifiers' part. The miner's part is held for 7 days.
 5. **Check.** About one job in forty is drawn, with larger ones more likely. A checker runs part of it again on the same weights and compares fingerprints.
 6. **Dispute.** Anyone can challenge a job within the 7 days. A miner that is proven to have cheated, or that does not answer, loses 100% of its stake and is banned. The buyer is refunded.
+
+### Two keys for a miner
+
+On Robinhood Chain a miner can stake from its main wallet and let a separate mining key do the work. The private key of the main wallet never touches the computer that mines. The stake sits in a small contract, made by `0x6b96DB35ed2fb15f71BD01F1203082345EBB2A0D`, that pays out to the main wallet only. The mining key can take work, deliver it and answer disputes. It cannot take the stake or the earnings, and the owner can replace it at any time. A thief with the mining key can still do false work, and that costs the stake.
 
 ### What the check can and cannot tell
 
@@ -163,6 +167,8 @@ A market without miners finds no customers, and miners without customers do not 
 
 **What the questions are for.** They are arithmetic, logic, short programs and long tables, with answers we know. They show how often each model is right and how fast miners really are, and we publish both. They are not work for customers, and no customer pays for them.
 
+**Whose {{early}} it is.** The list and the contract name the miner. If a miner's stake belongs to a main wallet through a miner account, that wallet is meant to receive the coins.
+
 **Several miners of one person.** Each one needs the full stake. A person with several stakes can collect several times, up to the daily limit of each. We cannot see whether two miners share one machine.
 
 **Who decides.** The questions and the checks come from our own server, and it decides who earned what. Everyone can read each reply's result and the list, but has to trust us for them. The contract holds our server to the daily limits above. It has no owner, and nobody can change it. A miner that loses its stake for cheating loses all its {{early}}. A failed test question never costs any stake.
@@ -187,6 +193,7 @@ The list is on the [{{early}} page](/points). It is final 14 days after the last
 | Part | State on 24 December 2026 |
 |---|---|
 | Contracts of the market | Live on Robinhood Chain since 23 December 2026. No job has been done there yet |
+| Miner accounts with a separate mining key | Live on Robinhood Chain since 24 December 2026. Nobody has staked through one yet |
 | Chain and bridge | A public test network with four validators runs on one server, with coins of no value |
 | Server setup | Rehearsed on five separate machines in a simulation. Not on rented servers |
 | Fingerprints on GPUs | Measured for two small models on one kind of card |

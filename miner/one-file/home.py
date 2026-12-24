@@ -3,6 +3,7 @@
     python PROGRAM            start it, or show the page of the one that runs
     python PROGRAM check      set it up and test the computer, then stop. Makes no wallet and asks for nothing
     python PROGRAM leave      take no new customers, finish the open jobs and get the stake back
+    python PROGRAM newkey     put the mining key aside, so that the next start makes another one
 
 It runs in the window it was started in and ends with it. The page is http://127.0.0.1:18475, for this computer only.
 vLLM needs Linux, so the model runs on PyTorch directly, one customer at a time. How well graphics chips agree with the
@@ -261,26 +262,37 @@ def tell(folder, over):
 
 def main(folder, settings, argv):
     command = argv[0] if argv else "start"
-    if len(argv) > 1 or command not in ("start", "check", "leave"):
+    if len(argv) > 1 or command not in ("start", "check", "leave", "newkey"):
         print(__doc__)
         return 2
     folder = Path(folder).resolve()
     (folder / "logs").mkdir(parents=True, exist_ok=True)
     write_json(folder / "settings.json", dict(settings, home=True))
+    if command == "newkey":
+        print(one_miner.new_key(folder, settings))
+        return 0
     if command == "leave":
         if not (folder / "key").exists():
             print("There is no miner on this computer.")
             return 1
         (folder / "leave").touch()
+        if one_miner.owner_of(folder):
+            print("Your stake belongs to your main wallet, so you leave on the website: %s/miner\nConnect that wallet there. Until the page of the miner says that you can stop it, keep it on: it finishes its open jobs." % settings["site"])
     lock = runner.take_lock(folder)
     if lock is None:
-        print("The miner runs already, in another window." + (" It has been told to leave." if command == "leave" else ""))
+        print("The miner runs already, in another window." + (" It has been told to leave." if command == "leave" and not one_miner.owner_of(folder) else ""))
         address = read_json(folder / "page.json")
         if address and command != "check":
             webbrowser.open(address)
         return 0
     if hasattr(signal, "SIGHUP"):
         signal.signal(signal.SIGHUP, lambda *_: sys.exit(0))  # the window was closed: end the model's process too
+    if command == "start":
+        try:
+            one_miner.ask_owner(folder, settings)
+        except KeyboardInterrupt:
+            print("\nStopped.")
+            return 0
     stay_awake()
     miner = HomeMiner(folder)
     over = threading.Event()

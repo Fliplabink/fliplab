@@ -1,7 +1,7 @@
 """Short jobs of the one-file miner that need the installed Python: the wallet and the chain. Prints one line of JSON.
 
     tool.py key FILE            makes the key file if it is missing; its address
-    tool.py look FILE           balances, stake and state of the miner
+    tool.py look FILE [OWNER]   balances, stake and state of the miner. OWNER: the main wallet, which holds the stake in an account
     tool.py leave FILE          starts unstaking
     tool.py withdraw FILE       takes the stake out once the waiting time is over
 
@@ -15,9 +15,10 @@ import sys
 from pathlib import Path
 
 from eth_account import Account
+from eth_utils import to_checksum_address
 
 
-def main(command: str, file: str) -> dict:
+def main(command: str, file: str, owner: str = "") -> dict:
     path = Path(file)
     if command == "key" and not path.exists():
         with open(os.open(path.with_name(path.name + ".new"), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
@@ -38,17 +39,28 @@ def main(command: str, file: str) -> dict:
         return {"tx": chain.send("MinerRegistry", "withdrawStake")}
     if command != "look":
         raise SystemExit(__doc__)
+    miner = address
+    if owner:
+        account = chain.account_of(owner)
+        if account is None:
+            return {"address": address, "account": None, "eth": eth(chain, address), "tokens": "0", "needStake": str(chain.call("MinerRegistry", "requiredStake", 0)), "state": "None", "now": chain.now()}
+        chain.use_owner(owner)
+        miner = to_checksum_address(account)
     registry = lambda name, *args: chain.call("MinerRegistry", name, *args)  # noqa: E731
     return {
-        "address": address, "eth": str(chain._with_fallback(lambda w, _: w.eth.get_balance(address))), "tokens": str(chain.call("InferenceToken", "balanceOf", address)),
-        "needStake": str(registry("requiredStake", 0)), "state": MINER_STATE[registry("stateOf", address)], "stake": str(registry("stakeOf", address)),
-        "openWork": registry("activeWorkOf", address), "openDisputes": registry("openDisputesOf", address), "withdrawableAt": registry("withdrawableAtOf", address), "now": chain.now(),
+        "address": address, "account": miner if owner else None, "stakeWaiting": bool(owner) and chain.call("MinerAccount", "stakeWaiting"), "eth": eth(chain, address), "tokens": str(chain.call("InferenceToken", "balanceOf", miner)),
+        "needStake": str(registry("requiredStake", 0)), "state": MINER_STATE[registry("stateOf", miner)], "stake": str(registry("stakeOf", miner)),
+        "openWork": registry("activeWorkOf", miner), "openDisputes": registry("openDisputesOf", miner), "withdrawableAt": registry("withdrawableAtOf", miner), "now": chain.now(),
     }
+
+
+def eth(chain, address: str) -> str:
+    return str(chain._with_fallback(lambda w, _: w.eth.get_balance(address)))
 
 
 if __name__ == "__main__":
     try:
-        print(json.dumps(main(*sys.argv[1:3])))
+        print(json.dumps(main(*sys.argv[1:4])))
     except Exception as e:  # noqa: BLE001 - one line for the caller; it holds neither the key nor an address of an RPC
         from infer_miner.chain import ChainError
 

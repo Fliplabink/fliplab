@@ -1,4 +1,4 @@
-import type { Deployment } from "@infer/config";
+import type { ContractName, Deployment } from "@infer/config";
 import { contractAbis, readMany, type Call, type ChainClient } from "@infer/indexer";
 import type { StakeView, Hex } from "@infer/protocol";
 
@@ -31,7 +31,7 @@ export function cached<A extends unknown[], R>(fn: (...a: A) => Promise<R>, ttl 
 }
 
 export function createChainReads(client: ChainClient, d: Deployment): ChainReads {
-  const call = (contract: keyof Deployment["contracts"], functionName: string, ...args: unknown[]): Call =>
+  const call = (contract: ContractName, functionName: string, ...args: unknown[]): Call =>
     ({ address: d.contracts[contract], abi: contractAbis[contract], functionName, args });
   return {
     head: cached(async () => Number(await client.getBlockNumber())),

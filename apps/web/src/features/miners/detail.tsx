@@ -1,8 +1,11 @@
 "use client";
-import type { MinerDetail } from "@infer/protocol";
+import type { Hex, MinerDetail } from "@infer/protocol";
+import { useReadContract } from "wagmi";
 import { AddressLink, Copyable, DemoBadge, EmptyState, HashLink, LinkButton, PageHeader, Panel, Stat, Table, Td, Th, TimeAgo, TxLink } from "@/components/ui";
 import { formatFlops, formatInt, shortHash } from "@/lib/format";
 import { useApi } from "@/lib/api";
+import { chain } from "@/lib/chain";
+import { minerAccounts } from "@/lib/deployment";
 import { DisputeTable, Facts, Load, money, WorkTable } from "@/features/shared/bits";
 import { isAddr } from "@/features/shared/chain";
 import { auditText, MinerState } from "./list";
@@ -10,6 +13,7 @@ import { auditText, MinerState } from "./list";
 export function MinerPage({ address }: { address: string }) {
   const ok = isAddr(address);
   const q = useApi<MinerDetail>(ok ? `/v1/miners/${address}` : null);
+  const owner = useReadContract({ ...minerAccounts!, functionName: "ownerOf", args: [address as Hex], chainId: chain.id, query: { enabled: ok && !!minerAccounts, staleTime: Infinity } }).data;
   if (!ok || (q.error?.status === 404 && !q.data))
     return (
       <>
@@ -46,7 +50,7 @@ export function MinerPage({ address }: { address: string }) {
               </Panel>
               <Panel title="Registration">
                 <Facts rows={[
-                  ["Address", <AddressLink key="a" address={m.address} full />], ["Endpoint", <Copyable key="e" value={m.endpoint} label="endpoint" />], ["Tier", m.tier === "HARD" ? "HARD, attested hardware" : "SOFT, no hardware attestation"],
+                  ["Address", <AddressLink key="a" address={m.address} full />], !!owner && !/^0x0+$/.test(owner) && ["Owner wallet", <AddressLink key="o" address={owner} full />], ["Endpoint", <Copyable key="e" value={m.endpoint} label="endpoint" />], ["Tier", m.tier === "HARD" ? "HARD, attested hardware" : "SOFT, no hardware attestation"],
                   ["Declared capacity", `${formatInt(m.capacityGn)} Gn, load ${formatInt(m.load)}`], ["Registered", <TimeAgo key="r" at={m.registeredAt} />],
                   ["Last on-chain heartbeat", <TimeAgo key="h" at={m.lastSeen} />], ["Last reported heartbeat", <TimeAgo key="g" at={m.reportedLastSeen} />],
                   ["Fees held in challenge window", money(m.earnings.held)], ["Fees withdrawn", money(m.earnings.withdrawn)],

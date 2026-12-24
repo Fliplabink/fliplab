@@ -33,13 +33,18 @@ curl -fsSL https://www.fliplab.ink/files/fliplab-miner-mac.sh | bash -s check
 
 The test answers a few prompts and then repeats the work on the processor, as our auditor does. A computer that is too slow, or whose results differ too much, is told so before any money is involved.
 
-**2. Start mining.** Open the folder **fliplab-miner** in your user folder and double-click **Start**. A page opens in your browser. It shows your key file, the address, and how much {{ticker}} and ETH to send on Robinhood Chain.
+**2. Start mining.** Open the folder **fliplab-miner** in your user folder and double-click **Start**. A page opens in your browser. {{#keyonly}}It shows your key file, the address, and how much {{ticker}} and ETH to send on Robinhood Chain.{{/keyonly}}{{#accounts}}It asks for the public address of your main wallet and shows the address of your **mining key**, which the computer has just made.{{/accounts}}
 
+{{#keyonly}}
 **3. Keep a copy of the key file** in a second safe place. Never show it to anybody.
+{{/keyonly}}
+{{#accounts}}
+**3. Stake from your main wallet.** Tap the link on that page, or open the [miner page](/miner) on any device that has your wallet. Approve the stake there. The miner starts by itself. See [two keys](#your-wallet-and-the-mining-key).
+{{/accounts}}
 
 **4. Leave the window open and the computer on.** A closed laptop sleeps, and an update can restart Windows at night. The miner does not start again by itself after a restart: double-click **Start**. A miner that is away for hours while it has open work can lose stake, see [below](#how-you-can-lose-stake).
 
-To stop for good, double-click **Leave** and keep the computer on until the page says you can switch the miner off.
+{{#keyonly}}To stop for good, double-click **Leave** and keep the computer on until the page says you can switch the miner off.{{/keyonly}}{{#accounts}}To stop for good, start unstaking on the [miner page](/miner) with your main wallet, and keep the computer on until its page says you can switch the miner off.{{/accounts}}
 
 - It answers one customer at a time and reads up to 8,192 tokens. A rented card with the notebook below serves up to 16 at once.
 - **This way is new, and nobody has staked with it yet.** On small test machines the installation works on Windows and Mac, and the results of a Windows processor and of an Apple chip on macOS 15 passed the check. Those machines were too slow to mine. On a virtual Mac with macOS 26 the Apple chip gave wrong results, and the test refused it. An NVIDIA card under Windows has not been tried.
@@ -54,18 +59,41 @@ You do not need your own graphics card: you can rent one by the hour, and a phon
 1. **Rent a machine** with one NVIDIA RTX 3090, CUDA 13.0 or higher, at least 40 GB of disk, on-demand, and an image with Jupyter. You pay its owner for every hour, with or without customers.
 2. **Upload the notebook** on the machine's Jupyter page and open it. Tap **Run**, then **Run All Cells**.
 3. **Wait about 7 minutes.** It installs what it needs and tests the card. It asks for money only after the test has passed.
+{{#keyonly}}
 4. **Save the key file** the page shows you. It is your miner's wallet. Never show it to anybody. Without it, your stake and earnings are lost when the machine is gone.
 5. **Send what the page asks for** to the address it shows, on Robinhood Chain: {{ticker}} for the stake and 0.0001 ETH for network costs.
+{{/keyonly}}
+{{#accounts}}
+4. **Enter the public address of your main wallet** when it asks for it. Never enter a private key or recovery words anywhere.
+5. **Stake from your main wallet** through the link it shows. The same step sends 0.0001 ETH to the mining key for network costs.
+{{/accounts}}
 6. Within a few minutes it says **LIVE**. You can lock your phone. The rented machine has to stay on.
 
-To see how it is, run the notebook again. To stop, open the file whose name ends in **LEAVE** and run that. Do not end the rental before the page says so, or you can lose your stake. The stake is free {{time:miner.unstakeDelay}} after you ask for it.
+To see how it is, run the notebook again. {{#keyonly}}To stop, open the file whose name ends in **LEAVE** and run that.{{/keyonly}}{{#accounts}}To stop, start unstaking on the [miner page](/miner) with your main wallet.{{/accounts}} Do not end the rental before the page says so, or you can lose your stake. The stake is free {{time:miner.unstakeDelay}} after you ask for it.
 
 - The smallest stake is {{tokens:miner.minMinerStake}}. The page shows the exact amount to send.
-- The owner of the rented machine could read what is on it, also the key. Use this wallet for the miner only.
+- The owner of the rented machine could read what is on it, also the {{#keyonly}}key. Use this wallet for the miner only.{{/keyonly}}{{#accounts}}mining key. That key cannot take your stake, but see what it [can do](#your-wallet-and-the-mining-key).{{/accounts}}
 - The graphics card part and the rest have each been tested. The whole way on a rented card and the real chain has not been done yet.
 
 The rest of this page is for people who set up their own server, and explains the stake and its risks for everybody.
 {{/rh}}
+
+{{#accounts}}
+## Your wallet and the mining key
+
+| | Main wallet | Mining key |
+|---|---|---|
+| Where it is | In your wallet app. Its private key is never entered on the miner or on this site | On the computer that mines, made there |
+| What it holds | The stake and the earnings belong to it | A little ETH for network costs |
+| What it can do | Stake, add stake, unstake, take the earnings out, replace the mining key | Register the miner, change prices and models, take work, deliver it, answer disputes, return a buyer's money for work that is not recorded yet |
+
+Your stake sits in a small contract, your **miner account**. It pays out to your main wallet only. The list of what the mining key can call is fixed in its code. Nobody can change it, neither you nor we.
+
+**A stolen mining key can still hurt you.** The thief cannot take the stake, but can do false work in your miner's name, and [false work costs the stake](#how-you-can-lose-stake). If a computer is lost or you do not trust it any more, open the [miner page](/miner) and stop or replace the key at once. The old key can do nothing from that moment.
+
+- Miners that were set up before this keep working as they are. Their stake belongs to the key on the computer.
+- No third party has audited this contract.
+{{/accounts}}
 
 ## Before you start
 
@@ -105,6 +133,9 @@ infer-miner doctor my-model=/path/to/weights@vllm
 |---|---|
 | `CHAIN_ID`, `RPC_URL`, `DEPLOYMENTS_JSON` | The network and its contract addresses |
 | `MINER_PRIVATE_KEY` | The key of your mining wallet |
+{{#accounts}}
+| `OWNER_WALLET` | The public address of your main wallet, if the stake belongs to it. Stake on the [miner page](/miner) first |
+{{/accounts}}
 | `MODELS` | The models you serve |
 | `PUBLIC_ENDPOINT` or `RELAY_URL` | Your HTTPS address, or the server that passes requests on to you |
 | `EVIDENCE_URL` | The evidence service |

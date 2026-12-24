@@ -435,7 +435,7 @@ class ChannelSession:
             problems = _result_problems(result, state.transcript_root, enc.fingerprint_commitment(r["fingerprintHashes"]), len(r["leaves"]), r["inputTokens"], r["outputTokens"])
             if problems:
                 raise TurnRefused(problems)
-        if enc.recover(enc.channel_close_message(self.client.contracts.ctx("ComputeChannel"), self.id, state.nonce, state.cumulative_amount, result), miner_sig) != r["miner"].lower():
+        if not self.client.contracts.signed_by(r["miner"], enc.channel_close_message(self.client.contracts.ctx("ComputeChannel"), self.id, state.nonce, state.cumulative_amount, result), miner_sig):
             raise InferError("bad_miner_signature", "The miner's close signature is not valid")
         if check_evidence and self.client.evidence_url and r["leaves"]:
             report = enc.verify_evidence(fetch_evidence(self.client.evidence_url, result.evidence_hash), result=result, work_id=self.id, model_hash=r["modelHash"], miner=r["miner"], agent=r["agent"])

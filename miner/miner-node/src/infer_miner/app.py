@@ -55,11 +55,14 @@ def load_models(s: Settings) -> list[ServedModel]:
 def build_app(settings: Settings, *, chain: Chain | None = None, models: list[ServedModel] | None = None, journal: Journal | None = None, start_worker: bool = True, http=None) -> FastAPI:
     s = settings
     chain = chain or Chain(s.RPC_URL, s.CHAIN_ID, s.DEPLOYMENTS_JSON, s.MINER_PRIVATE_KEY.get_secret_value(), s.RPC_FALLBACK_URL)
+    if s.OWNER_WALLET:
+        chain.use_owner(s.OWNER_WALLET)
+        s = s.with_endpoint(chain.address)
     journal = journal or Journal(s.DATA_DIR / f"journal-{s.CHAIN_ID}-{chain.address}.sqlite")
     engine = Engine(chain, journal, models or load_models(s), s.EVIDENCE_URL, s.turns_at_once, s.COSIGN_WAIT_SECONDS, http)
     worker = Worker(s, chain, journal, engine)
     tasks = Tasks(engine) if s.ANSWER_TASKS else None
-    relay = Relay(s.RELAY_URL, s.CHAIN_ID, chain.key, s.PORT, s.MAX_BODY_BYTES) if s.RELAY_URL and start_worker else None
+    relay = Relay(s.RELAY_URL, s.CHAIN_ID, chain.key, s.PORT, s.MAX_BODY_BYTES, chain.address) if s.RELAY_URL and start_worker else None
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:

@@ -3,10 +3,14 @@
     one_miner.py start DIR   start it in the background, unless it runs; returns at once
     one_miner.py watch DIR   show how it is (stopping this does not stop the miner)
     one_miner.py work DIR    the work itself, in the foreground
+    one_miner.py owner DIR   asks for the address of the main wallet, when it is needed and not known yet
+    one_miner.py newkey DIR  puts the mining key aside, so that the next start makes another one
 
-DIR/settings.json comes from the notebook. DIR/state.json says how far it is, DIR/key is the miner's wallet, DIR/data the
-journal of its work. The installation, the downloads and the lock are those of the GPU test (../gpu-test/runner.py).
-A file DIR/leave asks the miner to stop taking work and to get its stake back.
+DIR/settings.json comes from the notebook. DIR/state.json says how far it is, DIR/key is the mining key, DIR/data the journal of
+its work. DIR/owner is the address of the main wallet. The stake belongs to that wallet, which stakes on the website and authorizes
+the mining key there. A miner without that file was set up the earlier way: its key owns the stake. The installation, the downloads and the lock are those of the GPU test (../gpu-test/runner.py).
+A file DIR/leave asks a miner of the earlier way to stop taking work and to get its stake back. With a main wallet that is done on
+the website.
 """
 
 import json
@@ -51,9 +55,19 @@ STAY_ON = "Keep the computer on, awake and online: a miner that is away when a c
 REPRICE_AFTER, REPRICE_FACTOR = 6 * 3600, 1.5
 MAX_LOG = 20_000_000
 KEY = re.compile(r"\b0x[0-9a-fA-F]{64}\b")
+OWNER = re.compile(r"^Main wallet: (0x[0-9a-fA-F]{40})\s*$", re.M)
 
 
-def key_text(address, key):
+def key_text(address, key, owner=None):
+    if owner:
+        return (
+            "THE MINING KEY OF YOUR MINER. Show this file to nobody.\n\n"
+            "This key does the work and pays the network's fees. It cannot take the stake or the earnings: they belong to your main wallet.\n"
+            "But whoever has it can do false work in your miner's name, and that can cost the stake. If somebody may have seen it, open\n"
+            "the miner page of the website with your main wallet and replace the key.\n\n"
+            "Main wallet: %s\nMining key's address: %s\nKey: %s\n\n"
+            "To go on with this miner on another machine, put this file next to the notebook, or into the miner's folder, before you start it.\n" % (owner, address, key)
+        )
     return (
         "THE KEY OF YOUR MINER. Keep this file safe and show it to nobody.\n\n"
         "Whoever has this key owns the stake and the earnings of this miner. If the computer it runs on is lost and\n"
@@ -62,6 +76,148 @@ def key_text(address, key):
         "To go on with this miner on another machine, put this file next to the notebook, or into the miner's folder, before you start it.\n"
         "To take the stake and earnings out later, import the key into your wallet app as a new account.\n" % (address, key)
     )
+
+
+def keccak(data):
+    """Keccak-256, which Python's own library does not have. It is needed before anything is installed, to find typing errors."""
+    mask, rate = 2**64 - 1, 136
+    turn = lambda x, n: ((x << n) | (x >> (64 - n))) & mask if n else x  # noqa: E731
+    data = bytearray(data) + b"\x01" + bytes(rate - len(data) % rate - 1)
+    data[-1] |= 0x80
+    a = [[0] * 5 for _ in range(5)]
+    for block in range(0, len(data), rate):
+        for i in range(rate // 8):
+            a[i % 5][i // 5] ^= int.from_bytes(data[block + 8 * i : block + 8 * i + 8], "little")
+        bits = 1
+        for _ in range(24):
+            c = [a[x][0] ^ a[x][1] ^ a[x][2] ^ a[x][3] ^ a[x][4] for x in range(5)]
+            d = [c[x - 1] ^ turn(c[(x + 1) % 5], 1) for x in range(5)]
+            a = [[a[x][y] ^ d[x] for y in range(5)] for x in range(5)]
+            x, y, lane = 1, 0, a[1][0]
+            for t in range(24):
+                x, y = y, (2 * x + 3 * y) % 5
+                lane, a[x][y] = a[x][y], turn(lane, (t + 1) * (t + 2) // 2 % 64)
+            a = [[a[x][y] ^ (~a[(x + 1) % 5][y] & a[(x + 2) % 5][y] & mask) for y in range(5)] for x in range(5)]
+            for j in range(7):
+                if bits & 1:
+                    a[0][0] ^= 1 << (2**j - 1)
+                bits = bits << 1 ^ (0x171 if bits & 0x80 else 0)
+    return b"".join(a[i % 5][i // 5].to_bytes(8, "little") for i in range(4))
+
+
+def wallet_address(text):
+    """The address in the usual spelling. Problem says what is wrong with it, without repeating it."""
+    text = text.strip()
+    if re.search(r"[0-9a-fA-F]{64}", text) or len(text.split()) >= 12:
+        raise Problem("That looks like a private key or recovery words. Nobody needs them here, and nothing was saved. Only the public address is asked for: 0x and 40 more characters")
+    if not re.match(r"0[xX][0-9a-fA-F]{40}$", text):
+        raise Problem("That is not the address of a wallet. It is 0x and 40 more characters")
+    plain = text[2:].lower()
+    mark = keccak(plain.encode()).hex()
+    right = "0x" + "".join(c.upper() if int(m, 16) > 7 else c for c, m in zip(plain, mark))
+    if text[2:] not in (plain, plain.upper(), right[2:]):
+        raise Problem("There is a typing error in this address. Copy it from your wallet app")
+    if not int(plain, 16):
+        raise Problem("That is not the address of a wallet")
+    return right
+
+
+def owner_of(folder):
+    path = Path(folder) / "owner"
+    return path.read_text().strip() if path.exists() else None
+
+
+def key_files(folder, name):
+    return sorted(Path(folder).parent.glob(name + "-KEY*.txt"))
+
+
+def needs_owner(folder, settings):
+    """Whether the person has to say what their main wallet is. Not for a miner that was set up the earlier way, and not where the
+    marketplace has no contract for it. When that cannot be found out now, the miner itself says so later."""
+    folder = Path(folder)
+    if owner_of(folder):
+        return False
+    if read_json(folder / "state.json", {}).get("phase") == "owner":
+        return True
+    if (folder / "key").exists() or key_files(folder, settings["name"]):
+        return False
+    deployment = read_json(folder / "deployment.json")
+    if deployment is None:
+        try:
+            deployment = ask(settings["server"], "/deployment.json")
+        except (OSError, ValueError):
+            return False
+    return "MinerAccounts" in deployment.get("contracts", {})
+
+
+def ask(server, path):
+    request = urllib.request.Request(server + path, headers={"User-Agent": "one-file-miner"})
+    with urllib.request.urlopen(request, timeout=20) as r:
+        return json.loads(r.read(1_000_000))
+
+
+def read_line(prompt):
+    """A line that the person types. The program may itself have come through a pipe, then it asks the terminal."""
+    if sys.stdin and sys.stdin.isatty():
+        return input(prompt)
+    with open("/dev/tty", "r+b", buffering=0) as terminal:
+        terminal.write(prompt.encode())
+        line = b""
+        while not line.endswith(b"\n"):
+            more = terminal.read(1)
+            if not more:
+                raise EOFError
+            line += more
+        return line.decode("utf-8", "replace")
+
+
+def ask_owner(folder, settings, read=read_line, say=print):
+    """Asks for the main wallet if that is needed. MAIN_WALLET in the environment answers it where nobody can type."""
+    folder = Path(folder)
+    if not needs_owner(folder, settings):
+        return
+    given = os.environ.get("MAIN_WALLET")
+    say(
+        "\nYour stake stays in the name of your main wallet, the one that holds your %s.\n"
+        "Paste the ADDRESS of that wallet. It is public and starts with 0x.\n"
+        "Never type its private key or its recovery words, here or anywhere else. This miner makes a key of its own for the work.\n" % settings["symbol"]
+    )
+    while True:
+        try:
+            wallet = wallet_address(given or read("Address of your main wallet: "))
+            if wallet.lower() == read_json(folder / "state.json", {}).get("address", "").lower():
+                raise Problem("That is the address of the mining key. It must be another wallet, whose key is not on this machine")
+            break
+        except Problem as e:
+            say("%s." % e.args[0])
+            if given:
+                return
+        except (OSError, EOFError, RuntimeError):  # the last one: a notebook without an input box
+            say("Nothing can be typed here. Start it again with MAIN_WALLET=0x... in front of the command.")
+            return
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "owner").write_text(wallet + "\n")
+    say("Main wallet: %s\n" % wallet)
+
+
+def new_key(folder, settings):
+    """Puts the mining key aside. The next start makes another one, and the owner authorizes it on the website."""
+    folder = Path(folder)
+    if not owner_of(folder):
+        return "This works only for a miner whose stake belongs to a main wallet. Here the key itself owns the stake."
+    if runner.is_running(folder):
+        return "Stop the miner first, then do this again."
+    mark = time.strftime("%Y%m%d-%H%M%S")
+    for path in key_files(folder, settings["name"]):
+        os.replace(str(path), str(path.with_name("OLD-%s-%s" % (mark, path.name))))
+    if (folder / "key").exists():
+        os.replace(str(folder / "key"), str(folder / ("old-key-" + mark)))
+    state = read_json(folder / "state.json", {})
+    for name in ("address", "keyFile", "account", "registered", "facts", "phase"):
+        state.pop(name, None)
+    state["newKey"] = True
+    write_json(folder / "state.json", state)
+    return "The old mining key is put aside. Start the miner: it makes a new key and shows the link with which your main wallet authorizes it. Do that soon, because the miner does not work until then."
 
 
 def start(folder, settings=None):
@@ -92,7 +248,7 @@ class Miner(runner.Test):
         self.deployment_file = self.folder / "deployment.json"
         self.process = None
         self.started = self.next_start = self.looked = self.asked = 0.0
-        self.failures = 0
+        self.failures = self.missing = 0
         self.market = {}
 
     def show(self, phase, note="", **facts):
@@ -163,9 +319,9 @@ class Miner(runner.Test):
 
     # ---------------------------------------------------------------- the wallet
 
-    def tool(self, command):
+    def tool(self, command, *more):
         env = {**self.python_env(), "CHAIN_ID": "4663", "RPC_URL": self.settings["rpc"], "DEPLOYMENTS_JSON": str(self.deployment_file)}
-        r = subprocess.run([str(self.python), str(HERE / "tool.py"), command, str(self.key_file)], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, universal_newlines=True, env=env, timeout=200)
+        r = subprocess.run([str(self.python), str(HERE / "tool.py"), command, str(self.key_file), *more], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, universal_newlines=True, env=env, timeout=200)
         try:
             answer = json.loads(r.stdout.strip().splitlines()[-1])
         except (IndexError, ValueError):
@@ -175,31 +331,34 @@ class Miner(runner.Test):
         return answer
 
     def wallet(self):
-        """The key: the one in the folder, else one the person put next to the notebook, else a new one. Always with a copy to save."""
+        """The key: the one in the folder, else one the person put next to the notebook, else a new one. Always with a copy to save.
+        Such a file also names the main wallet."""
         name = self.settings["name"] + "-KEY"
         if not self.key_file.exists():
-            found = {k.lower() for f in self.folder.parent.glob(name + "*.txt") for k in KEY.findall(f.read_text(errors="replace"))}
+            texts = [f.read_text(errors="replace") for f in key_files(self.folder, self.settings["name"])]
+            found = {k.lower() for text in texts for k in KEY.findall(text)}
             if len(found) > 1:
                 raise Problem("there are several key files with different keys next to the notebook. Leave only the right one there")
+            owners = {o.lower(): o for text in texts for o in OWNER.findall(text)}
+            if len(owners) == 1 and not owner_of(self.folder):
+                (self.folder / "owner").write_text(wallet_address(*owners.values()) + "\n")
             if found:
                 new = self.key_file.with_name("key.new")
                 with open(os.open(str(new), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
                     f.write(found.pop() + "\n")
                 os.replace(str(new), str(self.key_file))
-        address = self.tool("key")["address"]
-        copy = self.folder.parent / (name + ".txt")
-        if not copy.exists():
-            with open(os.open(str(copy), os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
-                f.write(key_text(address, self.key_file.read_text().strip()))
+        address, owner = self.tool("key")["address"], owner_of(self.folder)
+        copy, key = self.folder.parent / (name + ".txt"), self.key_file.read_text().strip()
+        if not copy.exists() or (owner and not OWNER.search(copy.read_text(errors="replace")) and set(KEY.findall(copy.read_text(errors="replace"))) == {key}):
+            with open(os.open(str(copy), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+                f.write(key_text(address, key, owner))
         self.state.update(address=address, keyFile=copy.name)
         self.save()
 
     # ---------------------------------------------------------------- the marketplace
 
     def get(self, path):
-        request = urllib.request.Request(self.server + path, headers={"User-Agent": "one-file-miner"})
-        with urllib.request.urlopen(request, timeout=20) as r:
-            return json.loads(r.read(1_000_000))
+        return ask(self.server, path)
 
     def ask_market(self, every=300):
         """Is it open, where are its contracts, what is the token worth? The contracts are fixed for good once they are known."""
@@ -230,8 +389,10 @@ class Miner(runner.Test):
             "MINER_PRIVATE_KEY": self.key_file.read_text().strip(), "MODELS": self.spec(),
             "PRICE_INPUT_PER_M": str(int(USD_IN / usd * 1e6) * 10**12), "PRICE_OUTPUT_PER_M": str(int(USD_OUT / usd * 1e6) * 10**12), "HEARTBEAT_SECONDS": "21600", **self.runtime_env(),
         }
-        for name in ("PUBLIC_ENDPOINT", "MINER_STAKE", "CAPACITY_GN", "RPC_FALLBACK_URL", "START_BLOCK"):
+        for name in ("PUBLIC_ENDPOINT", "MINER_STAKE", "CAPACITY_GN", "RPC_FALLBACK_URL", "START_BLOCK", "OWNER_WALLET"):
             env.pop(name, None)
+        if owner_of(self.folder):
+            env["OWNER_WALLET"] = owner_of(self.folder)
         self.log("miner", "--- start %s" % runner.now())
         with open(str(self.logs / "miner.log"), "a") as out:
             # The folder is named so that end_leftover() recognises the process after a crash of this one.
@@ -289,6 +450,7 @@ class Miner(runner.Test):
             return self.show("starting" if phase == "live" else phase, "connecting" if h else "loading", served=self.served())
         if self.process is not None:
             self.halt()
+            self.looked = 0.0  # perhaps the owner has replaced the key
             self.failures += 1
             self.next_start = time.time() + min(300, 5 * 2**self.failures)
             errors = [line for line in runner.key_lines(tail(self.logs / "miner.log", 6000)) if line]
@@ -305,12 +467,18 @@ class Miner(runner.Test):
         if not self.deployment_file.exists():
             self.show("closed")
             return 10
-        waiting = self.state.get("phase") in ("funds", "closed", "leaving", "left")
+        waiting = self.state.get("phase") in ("funds", "closed", "leaving", "left", "stake", "owner")
+        owner = owner_of(self.folder)
         if waiting or not self.state.get("facts") or time.time() - self.looked > 120:
-            self.state["facts"] = self.tool("look")
+            self.state["facts"] = self.tool("look", *([owner] if owner else []))
             self.looked = time.time()
         f = self.state["facts"]
+        if owner:
+            return self.owned_turn(f)
         leave = (self.folder / "leave").exists()
+        if f["state"] == "None" and not leave and not self.running() and int(f["tokens"]) == 0 and "MinerAccounts" in read_json(self.deployment_file)["contracts"]:
+            self.show("owner")
+            return 10
         if f["state"] == "Ejected":
             self.halt()
             self.show("ejected")
@@ -342,17 +510,60 @@ class Miner(runner.Test):
         self.keep_running("live")
         return 5
 
+    def owned_turn(self, f):
+        """The same when the stake belongs to a main wallet: staking and leaving happen on the website, this only works."""
+        if not f.get("account"):
+            self.missing += 1
+            if self.state.get("account") and self.missing < 2:
+                self.looked = 0.0  # one server that is behind is no reason to stop
+                return 5
+            self.halt()
+            if self.state.get("account"):
+                self.show("replaced")
+                return 60
+            self.show("stake")
+            return 10
+        self.missing = 0
+        self.state["account"] = f["account"]
+        self.state.pop("newKey", None)
+        if f["state"] == "Ejected":
+            self.halt()
+            self.show("ejected")
+            return 600
+        if f["state"] == "None" and not self.running():
+            if not f["stakeWaiting"]:
+                self.show("left")  # the owner has taken the stake out. After staking again it goes on
+                return 30
+            if int(f["tokens"]) < int(f["needStake"]):
+                self.show("stake")
+                return 10
+            if int(f["eth"]) < ETH_LEAST:
+                self.show("stake", "fees")
+                return 10
+        if f["state"] in ("Active", "Unstaking"):
+            self.state["registered"] = True
+        if f["state"] == "Unstaking":
+            if f["openWork"] == 0 and f["openDisputes"] == 0:
+                self.halt()
+                self.show("leaving", "free")
+                return 60
+            self.keep_running("leaving")
+            return 30
+        self.keep_running("live")
+        return 5
+
     def work(self):
         signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
         try:
             # After a problem on this machine a new start tries that step again.
             if not self.set_up():
                 return
-            pause = 1
+            pause, ready = 1, False
             while True:
                 try:
-                    if not self.state.get("address"):
+                    if not ready:
                         self.wallet()
+                        ready = True
                     pause = self.turn()
                     self.state.pop("trouble", None)
                 except (Problem, OSError, ValueError, subprocess.SubprocessError) as e:
@@ -390,7 +601,9 @@ def status(folder):
     symbol, site = settings.get("symbol", ""), settings.get("site", "")
     home = settings.get("home", False)
     again = "Start it again" if home else "Open the menu Run and choose Run All Cells"
-    s = {"home": home, "running": running, "address": None, "send": [], "key": state.get("keyFile"), "tone": "work", "lines": []}
+    owner = owner_of(folder)
+    page = site + "/miner"
+    s = {"home": home, "running": running, "owner": owner, "link": None, "address": None, "send": [], "key": state.get("keyFile"), "tone": "work", "lines": []}
     if phase == "setup":
         done = state.get("steps", {})
         index = next((i for i, x in enumerate(SETUP) if not done.get(x[0], {}).get("ok")), len(SETUP) - 1)
@@ -404,6 +617,23 @@ def status(folder):
         s["lines"] = [state.get("note", ""), (("The miner is stopped, so that it does not hand in wrong work. Your stake is still there, but questions about finished work go unanswered: undo the last change to this computer, or put your key file on another one, today." if state.get("address") else "You have paid nothing. No stake was asked for.") if home else "You have paid nothing to the marketplace. Send us a screenshot, then rent another machine or run this again.")] + state.get("failedLines", [])[-4:]
     elif phase == "closed":
         s.update(tone="wait", title="This machine is ready. The marketplace is not open yet", lines=["It goes on by itself when the marketplace opens." + ("" if home else " The machine costs money while it waits.")])
+    elif phase == "owner":
+        s.update(tone="wait", title="Your turn: say what your main wallet is")
+        s["lines"] = [("Close the window of the miner and start it again" if home else again) + ". It asks for the address of the wallet that holds your %s." % symbol, "It never asks for a private key or recovery words."]
+    elif phase == "stake" and state.get("note") == "fees":
+        s.update(tone="wait", title="Your turn: ETH for the network's fees", address=state["address"], send=["%s ETH" % amount(ETH_ASK - int(facts["eth"]))])
+        s["lines"] = ["Your stake has arrived. The mining key also needs a little ETH on Robinhood Chain to register the miner. It goes on by itself."]
+    elif phase == "stake":
+        s.update(tone="wait", title="Your turn: authorize the new mining key" if state.get("newKey") else "Your turn: stake from your main wallet", link="%s?key=%s" % (page, state["address"]))
+        s["lines"] = [
+            "Your main wallet: %s" % owner, "Address of the mining key: %s. Check that the website shows the same one." % state["address"],
+            "The stake is at least %s %s, and stays in the name of your main wallet. You get it back when you leave, after a waiting time of 10 days. A miner that cheats loses all of it." % (amount(facts["needStake"], 2), symbol),
+            "Never type the main wallet's private key or recovery words anywhere. Your wallet app confirms everything.",
+            "The mining key on this machine cannot take the stake. Somebody who steals it could still do false work, which can cost the stake. Then replace it on the same page.",
+            "It goes on by itself within a minute after you have staked. To give a miner that you already have this new key, use the same page: its stake stays where it is.",
+        ]
+    elif phase == "replaced":
+        s.update(tone="bad", title="Your main wallet has replaced this mining key", lines=["This miner has stopped, because its key can do nothing any more. The miner with the new key goes on.", "If that was not you, open %s with your main wallet and look at it now." % page])
     elif phase == "funds":
         need, have, eth = int(facts["needStake"]), int(facts["tokens"]), int(facts["eth"])
         s.update(tone="wait", title="Your turn: fund the miner", address=state["address"])
@@ -418,7 +648,8 @@ def status(folder):
     elif phase == "live":
         s.update(tone="good", title="LIVE: your miner takes customers")
         n = state.get("served") or {}
-        s["lines"] = ["Answers given: %d" % n.get("turns", 0), "Jobs not paid out yet: %d" % n.get("unpaid", 0), "In the miner's wallet: %s %s and %s ETH" % (amount(facts.get("tokens", 0), 2), symbol, amount(facts.get("eth", 0)))]
+        s["lines"] = ["Answers given: %d" % n.get("turns", 0), "Jobs not paid out yet: %d" % n.get("unpaid", 0)]
+        s["lines"].append("Pay goes to your main wallet %s. For fees the mining key has %s ETH" % (owner, amount(facts.get("eth", 0))) if owner else "In the miner's wallet: %s %s and %s ETH" % (amount(facts.get("tokens", 0), 2), symbol, amount(facts.get("eth", 0))))
         if int(facts.get("eth", ETH_LEAST)) < ETH_LEAST // 2:
             s.update(address=state["address"], send=["%s ETH" % amount(ETH_ASK)])
             s["lines"].append("The miner is running out of ETH for fees. Please send a little more on Robinhood Chain.")
@@ -426,14 +657,18 @@ def status(folder):
         s["lines"].append("Pay for a job arrives about a week after the job ends. " + (STAY_ON if home else "Keep the machine rented: without it the miner earns nothing, and customers it has accepted are let down."))
     elif phase in ("leaving", "left"):
         date = time.strftime("%d %B %Y, %H:%M UTC", time.gmtime(facts.get("withdrawableAt", 0)))
-        if phase == "left":
+        if phase == "left" and owner:
+            s.update(tone="good", title="The miner has left" if state.get("registered") else "The stake is back in your main wallet", lines=["Your main wallet is %s." % owner, "You can delete the miner's folder now." if home else "You can destroy this machine now.", "To mine again instead, leave this on, open %s with your main wallet and stake again. It then goes on by itself." % page])
+        elif phase == "left":
             s.update(tone="good", title="The miner has left", lines=["Everything is in the miner's wallet: %s %s and %s ETH." % (amount(facts.get("tokens", 0), 2), symbol, amount(facts.get("eth", 0))), "Import the key from your key file into your wallet app to use it. " + ("Then you can delete the miner's folder, but keep the key file." if home else "Then you can destroy this machine.")])
         elif state.get("note") == "free":
-            s.update(tone="good", title="You can switch the miner off now" if home else "You can destroy this machine now", lines=["All jobs are finished and paid.", "Your stake is free on %s. Import the key from your key file into your wallet app, open %s/miner and take it out there." % (date, site)])
+            s.update(tone="good", title="You can switch the miner off now" if home else "You can destroy this machine now", lines=["All jobs are finished.", "Your stake is free on %s. Then open %s with your main wallet and take it out." % (date, page)] if owner else ["All jobs are finished and paid.", "Your stake is free on %s. Import the key from your key file into your wallet app, open %s/miner and take it out there." % (date, site)])
         else:
             s.update(tone="wait", title="Leaving: keep this computer on" if home else "Leaving: keep this machine rented", lines=["It takes no new customers. %d finished jobs are still being settled, which takes about a week." % facts.get("openWork", 0), "If you %s before that," % ("switch the miner off" if home else "destroy the machine") + " you can lose this pay and even the stake.", "Your stake is free on %s." % date])
     elif phase == "ejected":
         s.update(tone="bad", title="This miner was removed from the marketplace", lines=["A check found wrong work, and the stake is gone. Please send us a screenshot."])
+    if owner and phase in ("live", "starting") and (folder / "leave").exists():
+        s["lines"].insert(0, "To leave, open %s with your main wallet and choose to leave there. Keep the miner on until it says that you can stop it." % page)
     if state.get("trouble"):
         s["lines"].append("Waiting: " + state["trouble"])
     if not running and phase not in ("failed",):
@@ -444,7 +679,7 @@ def status(folder):
 
 
 def plain(s):
-    return "\n".join([s["title"]] + (["Send to " + s["address"]] + ["  " + x for x in s["send"]] if s["address"] else []) + s["lines"] + (["Save this file: " + s["key"]] if s["key"] else []))
+    return "\n".join([s["title"]] + (["Open this page and connect your main wallet:", "  " + s["link"]] if s["link"] else []) + (["Send to " + s["address"]] + ["  " + x for x in s["send"]] if s["address"] else []) + s["lines"] + (["Save this file: " + s["key"]] if s["key"] else []))
 
 
 def watch(folder):
@@ -460,10 +695,17 @@ def watch(folder):
 
 
 def main(argv):
-    if len(argv) != 3 or argv[1] not in ("start", "watch", "work"):
+    if len(argv) != 3 or argv[1] not in ("start", "watch", "work", "owner", "newkey"):
         print(__doc__)
         return 2
     folder = Path(argv[2]).resolve()
+    if argv[1] in ("owner", "newkey"):
+        settings = read_json(folder / "settings.json")
+        if argv[1] == "owner":
+            ask_owner(folder, settings)
+        else:
+            print(new_key(folder, settings))
+        return 0
     if argv[1] == "start":
         print(start(folder))
         return 0

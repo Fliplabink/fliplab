@@ -10,6 +10,8 @@ import { TxStatus, useTx } from "@/lib/tx";
 import { RequireWallet, useWallet } from "@/lib/wallet";
 import { AmountField, DisputeTable, Facts, money, TextLink, TimeLeft } from "@/features/shared/bits";
 import { isHash, useChainNow, useRead } from "@/features/shared/chain";
+import { minerAccounts } from "@/lib/deployment";
+import { MinerAccountsSection } from "./accounts";
 import { Earnings } from "./earnings";
 
 type Listing = { modelHash: Hex; modelId: string; priceInPerM: bigint; priceOutPerM: bigint };
@@ -275,8 +277,8 @@ function Console() {
 export function MinerConsolePage() {
   return (
     <>
-      <PageHeader title="Miner console" badges={<AuditReport />} description="Register, stake, list models and withdraw fees. This page acts for the wallet you connect, which should be the miner's own key." actions={<LinkButton href="/units" variant="secondary">Sell reserved capacity</LinkButton>} />
-      <RequireWallet reason="Connect the wallet that holds the miner's stake."><Console /></RequireWallet>
+      <PageHeader title="Miner console" badges={<AuditReport />} description={minerAccounts ? "Stake from your main wallet for a miner that runs with its own key, or register the connected wallet itself as a miner." : "Register, stake, list models and withdraw fees. This page acts for the wallet you connect, which should be the miner's own key."} actions={<LinkButton href="/units" variant="secondary">Sell reserved capacity</LinkButton>} />
+      <RequireWallet reason="Connect the wallet that holds the miner's stake.">{minerAccounts && <MinerAccountsSection />}<Console /></RequireWallet>
     </>
   );
 }

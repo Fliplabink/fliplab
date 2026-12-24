@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import functools
 import json
 import os
 import shutil
 import socket
 import subprocess
+import tempfile
 import time
 from dataclasses import replace
 from pathlib import Path
@@ -12,11 +14,12 @@ from pathlib import Path
 import httpx
 import pytest
 from eth_account import Account
+from eth_utils import to_checksum_address
 from fastapi.testclient import TestClient
 
 from infer_miner import protocol as p
 from infer_miner.app import build_app, load_models
-from infer_miner.chain import Chain, Channel, ChainError, Proof, Session
+from infer_miner.chain import Chain, Channel, ChainError, Proof, Session, contract_abis
 from infer_miner.config import CONTRACTS, Settings, load, load_deployment
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -26,6 +29,9 @@ OPERATOR_KEY = "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff
 MINER_KEY = "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d"
 BUYER_KEY = "0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a"
 OTHER_KEY = "0x7c852118294e51e653712a81e05800f419141751be58f605c371e15141b007a6"
+OWNER_KEY = "0x47e179ec197488593b187f80a00eb0da91f1b9d0b13f8733639f19c30a34926a"
+NEXT_KEY = "0x8b3a350cf5c34c9194ca85829a2df0ec3153be0318b5e2d3348e872092edffba"
+OWNER = Account.from_key(OWNER_KEY).address
 MINER, BUYER = (Account.from_key(k).address.lower() for k in (MINER_KEY, BUYER_KEY))
 WORK = "0x" + "11" * 32
 E18 = 10**18
@@ -57,6 +63,7 @@ class FakeChain:
         self.time = int(time.time())
         self.listings: list = []
         self.values: dict[tuple[str, str], object] = {}
+        self.owner = None
 
     address = property(lambda self: self.account.address.lower())
     key = property(lambda self: bytes(self.account.key))
@@ -195,6 +202,14 @@ def _deploy(url: str, work: Path) -> str:
     return (work / "deployments/31337.json").read_text()
 
 
+@functools.cache
+def _compiled(name: str) -> dict:
+    with tempfile.TemporaryDirectory() as folder:
+        r = subprocess.run(["forge", "build", f"src/{name}.sol", "--offline", "--out", f"{folder}/out", "--cache-path", f"{folder}/cache"], cwd=CONTRACTS_DIR, capture_output=True, text=True, timeout=600)
+        assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
+        return json.loads(Path(folder, f"out/{name}.sol/{name}.json").read_text())
+
+
 @pytest.fixture(scope="session")
 def anvil(request):
     missing = [t for t in ("anvil", "forge") if not shutil.which(t)]
@@ -223,7 +238,7 @@ class ChainNode(Node):
 
     def __init__(self, net: "Network", path: Path, **env):
         self.settings = load(Settings, {**make_env(path), **net.env, **env})
-        self.chain, self.evidence, self.nonce = Chain(net.url, 31337, net.deployment, MINER_KEY), net.evidence, 0
+        self.chain, self.evidence, self.nonce = Chain(net.url, 31337, net.deployment, self.settings.MINER_PRIVATE_KEY.get_secret_value()), net.evidence, 0
         self.models = load_models(self.settings)
         self.start()
 
@@ -261,6 +276,37 @@ class Network:
         assert m.worker.register() == "registered"
         return m
 
+    def add_accounts(self) -> None:
+        """MinerAccounts.sol came after the first deployments, so it is not part of the deploy script."""
+        artifact = _compiled("MinerAccounts")
+        w, c = self.operator._w3s[0], self.deployment.contracts
+        factory = w.eth.contract(abi=artifact["abi"], bytecode=artifact["bytecode"]["object"])
+        names = ("InferenceToken", "MinerRegistry", "SessionEscrow", "ComputeChannel", "DisputeManager")
+        tx = factory.constructor(*(to_checksum_address(c[n]) for n in names)).build_transaction({"from": self.operator.account.address, "nonce": w.eth.get_transaction_count(self.operator.account.address)})
+        receipt = w.eth.wait_for_transaction_receipt(w.eth.send_raw_transaction(self.operator.account.sign_transaction(tx).raw_transaction))
+        raw = json.loads(self.env["DEPLOYMENTS_JSON"])
+        raw["contracts"]["MinerAccounts"] = receipt["contractAddress"]
+        self.env["DEPLOYMENTS_JSON"] = json.dumps(raw)
+        self.deployment = load_deployment(self.env["DEPLOYMENTS_JSON"])
+
+    def open_account(self, key: str = MINER_KEY, owner_key: str = OWNER_KEY) -> Chain:
+        """What the website does for the main wallet: approve and open. Returns the owner's wallet."""
+        if "MinerAccounts" not in self.deployment.contracts:
+            self.add_accounts()
+        owner = self.wallet(owner_key)
+        stake = owner.call("MinerRegistry", "requiredStake", 0)
+        self.operator.send("InferenceToken", "transfer", owner.account.address, stake)
+        owner.ensure_allowance("MinerAccounts", stake)
+        owner.send("MinerAccounts", "open", Account.from_key(key).address, stake)
+        return owner
+
+    def as_owner(self, owner: Chain, account: str, fn: str, *args, abi: str = "MinerAccount") -> None:
+        """A call of the owner to the account itself."""
+        w = owner._w3s[0]
+        call = w.eth.contract(address=to_checksum_address(account), abi=contract_abis()[abi]).functions[fn](*args)
+        tx = call.build_transaction({"from": owner.account.address, "nonce": w.eth.get_transaction_count(owner.account.address)})
+        assert w.eth.wait_for_transaction_receipt(w.eth.send_raw_transaction(owner.account.sign_transaction(tx).raw_transaction))["status"] == 1
+
     def balance(self, wallet: Chain) -> int:
         return wallet.call("InferenceToken", "balanceOf", wallet.account.address)
 
@@ -270,7 +316,7 @@ class Network:
 
     def open_channel(self, miner: ChainNode, deposit: int = 10 * E18) -> str:
         self.buyer.ensure_allowance("ComputeChannel", deposit)
-        args = (miner.chain.account.address, p.bytes32(miner.model.model_hash), deposit, self.buyer.now() + 86400)
+        args = (to_checksum_address(miner.chain.address), p.bytes32(miner.model.model_hash), deposit, self.buyer.now() + 86400)
         self.buyer.send("ComputeChannel", "openChannel", *args)
         return self._created("ComputeChannel", "ChannelOpened")["channelId"]
 
@@ -278,7 +324,7 @@ class Network:
         self.buyer.ensure_allowance("SessionEscrow", fee)
         terms = (
             p.bytes32(miner.model.model_hash), 60_000, 2 * miner.model.parameters * tokens, False, fee, self.buyer.account.address,
-            preferred or miner.chain.account.address, self.buyer.now() + 600, p.bytes32(p.canonical_hash(p.to_wire(request))),
+            preferred or to_checksum_address(miner.chain.address), self.buyer.now() + 600, p.bytes32(p.canonical_hash(p.to_wire(request))),
         )
         self.buyer.send("SessionEscrow", "postRequest", terms)
         return self._created("SessionEscrow", "SessionRequested")["sessionId"]

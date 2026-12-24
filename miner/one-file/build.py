@@ -29,12 +29,13 @@ FOLDER = "miner-files"
 
 ABOUT = '''\
 # It installs vLLM into its own folder on this rented machine, downloads one public model, tests the graphics card,
-# and makes a new wallet for this miner. Then it shows what to send to that wallet, registers the miner in the
-# marketplace and answers customers. Nobody is ever asked for a key or a password.
+# and makes a key for the work. Your stake stays in the name of your main wallet: you type its public address, and stake
+# on the website. Then this registers the miner in the marketplace and answers customers. Nobody is ever asked for a
+# private key, recovery words or a password.
 # It runs in the background. Everything it runs is in this file, in plain text.'''
 
 CELL = '''\
-# MINER. Menu Run, then Run All Cells. You do not need to change or read anything here.
+# MINER. Menu Run, then Run All Cells. You do not need to change or read anything here. A box below may ask for an address.
 #
 @ABOUT@
 # Run it again at any time to see how it is.
@@ -60,7 +61,7 @@ miner_panel.run(folder, json.loads("""@SETTINGS@"""))
 '''
 
 LEAVE = '''\
-# LEAVE. Menu Run, then Run All Cells. The miner takes no new customers, finishes its jobs and gets its stake back.
+# LEAVE. Menu Run, then Run All Cells. It says how to leave: the miner takes no new customers, finishes its jobs and the stake comes back.
 # This cannot be undone. The page tells you when the machine can be destroyed.
 import sys
 from pathlib import Path
@@ -77,7 +78,9 @@ HELP = '''\
 
 **To stop for good and get the stake back:** open the file **@NAME@-LEAVE.ipynb** in the file list and do the same there.
 
-Whoever owns the rented machine could read what is on it, also the miner's key. So use this wallet for the miner only.
+**Your main wallet:** the first start asks for its address, which is public. Never type its private key or recovery words, here or anywhere.
+
+Whoever owns the rented machine could read what is on it, also the mining key. That key cannot take your stake, but false work done with it can cost the stake. If you think that somebody has it, open the miner page of the website with your main wallet and replace it.
 '''
 
 SCRIPT = '''\
@@ -97,6 +100,8 @@ put() { mkdir -p "$(dirname "$sources/$1")"; cat > "$sources/$1.new"; mv "$sourc
 @FILES@
 printf '%s\\n' '@SETTINGS@' > "$folder/settings.json"
 if [ "${1:-}" = leave ]; then touch "$folder/leave"; fi
+if [ "${1:-}" = newkey ]; then exec "$python" "$sources/one-file/one_miner.py" newkey "$folder"; fi
+"$python" "$sources/one-file/one_miner.py" owner "$folder"
 "$python" "$sources/one-file/one_miner.py" start "$folder"
 "$python" "$sources/one-file/one_miner.py" watch "$folder"
 '''
@@ -106,7 +111,8 @@ HOME = '''\
 # MINER for your own computer. The starters for Windows and Mac fetch and run this file; you do not need to open it.
 #
 # It installs PyTorch into its own folder, downloads one public model and tests this computer. Only when the test is passed it
-# makes a new wallet for the miner and shows what to send to it. Nobody is ever asked for a key or a password.
+# makes a key for the work. The stake stays in the name of the main wallet, whose public address you type; you stake on the
+# website. Nobody is ever asked for a private key, recovery words or a password.
 # Everything it runs is in this file, in plain text.
 
 FILES = {}

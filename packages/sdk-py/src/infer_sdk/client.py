@@ -9,14 +9,15 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from eth_account import Account
+from eth_account.messages import SignableMessage
 from eth_account.signers.local import LocalAccount
 from eth_utils import to_checksum_address
 from web3 import HTTPProvider, Web3
-from web3.exceptions import ContractCustomError, ContractLogicError
+from web3.exceptions import BadFunctionCallOutput, ContractCustomError, ContractLogicError
 from web3.logs import DISCARD
 
 from . import encoding as enc
-from .encoding import ChannelState, Eip712Context, EvidenceReport, TranscriptEntry, WorkResult, ZERO_ADDRESS, bytes32
+from .encoding import ChannelState, Eip712Context, EvidenceReport, TranscriptEntry, WorkResult, ZERO_ADDRESS, bytes32, digest, signed_by_key, to_bytes
 from .errors import ContractError, InferError, contract_abis, decode_revert
 from .http import fetch_evidence
 
@@ -91,6 +92,23 @@ class Contracts:
             return self._c[name].get_function_by_name(fn)(*args).call()
         except (ContractCustomError, ContractLogicError) as e:
             raise self._decode(e) from e
+
+    def signed_by(self, signer: str, message: SignableMessage, signature: str) -> bool:
+        """A key's signature is checked here. A miner that is a contract, so that its stake belongs to another wallet, is asked (ERC-1271)."""
+        try:
+            raw = to_bytes(signature)
+        except ValueError:
+            return False
+        if signed_by_key(message, raw, signer):
+            return True
+        abi = [{"type": "function", "name": "isValidSignature", "stateMutability": "view", "inputs": [{"name": "h", "type": "bytes32"}, {"name": "s", "type": "bytes"}], "outputs": [{"name": "", "type": "bytes4"}]}]
+        address = to_checksum_address(signer)
+        if not self.w3.eth.get_code(address):
+            return False
+        try:
+            return bytes(self.w3.eth.contract(address=address, abi=abi).functions.isValidSignature(to_bytes(digest(message)), raw).call()) == bytes.fromhex("1626ba7e")
+        except (ContractCustomError, ContractLogicError, BadFunctionCallOutput):
+            return False
 
     def write(self, name: str, fn: str, *args: Any) -> Tx:
         return self._send(self._c[name].get_function_by_name(fn)(*args))

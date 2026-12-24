@@ -38,6 +38,15 @@ def _http_status(e: BaseException | None) -> str:
     return f" (HTTP {status})" if isinstance(status, int) else ""
 
 
+#: What the mining key may do through its account (MinerAccount.allowed). The owner of the account does everything about the stake.
+OPERATED = {
+    "MinerRegistry": ("updateMiner", "setModel", "removeModel", "heartbeat"), "SessionEscrow": ("accept", "submitResult", "releaseByMiner"),
+    "ComputeChannel": ("closeCooperative", "closeByMiner", "challengeClose", "releaseByMiner"), "DisputeManager": ("respond", "startBisection", "bisect"),
+}
+#: Functions that act for whoever calls them, so they would do nothing for the account or fail.
+OWNERS_ONLY = {"MinerRegistry": ("register", "addStake", "requestUnstake", "withdrawStake"), "InferenceToken": ("approve", "transfer", "transferFrom")}
+
+
 class ChainError(Exception):
     """A transaction or call the chain refused. `name` is the contract's custom error where it is known."""
 
@@ -165,11 +174,12 @@ class Chain:
         self._urls = [u for u in (rpc_url, fallback_url) if u]
         self._w3s = [Web3(Web3.HTTPProvider(u, request_kwargs={"timeout": 20})) for u in self._urls]
         abis = contract_abis()
+        self._account_abi = abis.get("MinerAccount") if "MinerAccounts" in self.addresses else None
         self._abis = {n: abis[n] for n in self.addresses if n in abis}
         self._contracts = [{n: w.eth.contract(address=to_checksum_address(self.addresses[n]), abi=a) for n, a in self._abis.items()} for w in self._w3s]
         self._errors = {
             Web3.keccak(text=f"{e['name']}({','.join(self._type(i) for i in e['inputs'])})")[:4].hex(): e["name"]
-            for a in self._abis.values() for e in a if e["type"] == "error"
+            for a in [*self._abis.values(), self._account_abi or []] for e in a if e["type"] == "error"
         }
         self._events = {}
         for n, a in self._abis.items():
@@ -177,7 +187,8 @@ class Chain:
                 if e["type"] == "event":
                     topic = Web3.keccak(text=f"{e['name']}({','.join(self._type(i) for i in e['inputs'])})").hex()
                     self._events[(self.addresses[n], topic.removeprefix("0x"))] = (n, e["name"])
-        self.account = Account.from_key(private_key) if private_key else None
+        self.account = Account.from_key(private_key) if private_key else None  # signs and pays the network's fees
+        self.owner: str | None = None  # the wallet that owns the stake, when it is not this key. See use_owner()
         self._tx_lock = threading.Lock()
 
     @staticmethod
@@ -187,16 +198,44 @@ class Chain:
         return i["type"]
 
     @property
-    def address(self) -> str:
+    def sender(self) -> str:
+        """Address of the key."""
         if not self.account:
             raise ChainError("no signing key configured")
         return self.account.address.lower()
+
+    @property
+    def address(self) -> str:
+        """Who this is in every contract, signature and record: the account of the owner if there is one, else the key itself."""
+        return self.addresses["MinerAccount"] if self.owner else self.sender
 
     @property
     def key(self) -> bytes:
         if not self.account:
             raise ChainError("no signing key configured")
         return bytes(self.account.key)
+
+    def account_of(self, owner: str) -> str | None:
+        """The account in which `owner` has authorized this key."""
+        if not self._account_abi or "MinerAccounts" not in self._abis:
+            raise ChainError("this network has no contract for miner accounts, so OWNER_WALLET cannot be used")
+        if owner.lower() == self.sender:
+            raise ChainError("OWNER_WALLET is the address of the mining key. It must be another wallet, whose key is not on this machine")
+        account = self.call("MinerAccounts", "accountOf", to_checksum_address(owner), self.account.address).lower()
+        return None if account == p.ZERO_ADDRESS else account
+
+    def use_owner(self, owner: str) -> None:
+        """From now on this key works for the account that `owner` has opened for it."""
+        account = self.account_of(owner)
+        if account is None:
+            raise ChainError(f"the wallet {owner} has not authorized the mining key {self.sender}, or it has replaced it by another one")
+        for w, contracts in zip(self._w3s, self._contracts):
+            contracts["MinerAccount"] = w.eth.contract(address=to_checksum_address(account), abi=self._account_abi)
+        self.addresses["MinerAccount"], self.owner = account, owner.lower()
+
+    def replaced(self) -> bool:
+        """Whether the owner has authorized another key since. Then nothing this key signs or sends counts any more."""
+        return self.owner is not None and self.call("MinerAccount", "operator").lower() != self.sender
 
     def ctx(self, contract: str) -> p.Eip712Context:
         return p.Eip712Context(self.chain_id, self.addresses[contract])
@@ -316,6 +355,9 @@ class Chain:
                 return True
         except Exception:  # noqa: BLE001 - eth-keys raises several unrelated types for malformed signatures
             pass
+        return self.verify_contract_signature(signer, message, raw)
+
+    def verify_contract_signature(self, signer: str, message: SignableMessage, raw: bytes) -> bool:
         address = to_checksum_address(signer)
         if not self._with_fallback(lambda w, _: bytes(w.eth.get_code(address))):
             return False
@@ -339,6 +381,10 @@ class Chain:
         with self._tx_lock:
             w, c = self._w3s[0], self._contracts[0]
             func = c[contract].functions[fn](*args)
+            if self.owner and fn in OWNERS_ONLY.get(contract, ()):
+                raise ChainError(f"{what} is for the owner of the stake, not for the mining key")
+            if self.owner and fn in OPERATED.get(contract, ()):
+                func = c["MinerAccount"].functions.execute(func.address, func._encode_transaction_data())
             try:
                 gas = func.estimate_gas({"from": self.account.address})
                 tx = func.build_transaction({

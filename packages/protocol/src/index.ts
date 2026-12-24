@@ -10,4 +10,4 @@ export * from "./evidence.js";
 export * from "./rewards.js";
 export * from "./prices.js";
 export * from "./hashlock.js";
-export { abis, bridgeAbis } from "./abis.generated.js";
+export { abis, bridgeAbis, accountAbis } from "./abis.generated.js";

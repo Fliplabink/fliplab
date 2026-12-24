@@ -66,6 +66,16 @@ for (const n of ["SwapVault", "NativeGate"]) {
   body += `  ${n}: ${JSON.stringify(abi, (k, v) => (k === "internalType" ? undefined : v)).replace(/\},\{"type":"(function|event|error)"/g, '},\n    {"type":"$1"')} as const,\n`;
 }
 body += "} as const;\n";
+// Accounts that hold a miner's stake for its owner. They came after the first deployments, so not every one has them.
+body += "export const accountAbis = {\n";
+for (const n of ["MinerAccounts", "MinerAccount"]) {
+  const abi = read(path.join(out, "MinerAccounts.sol", `${n}.json`));
+  if (!abi) throw new Error(`Build the contracts first: ${n} is missing`);
+  const clean = JSON.stringify(abi, (k, v) => (k === "internalType" ? undefined : v));
+  plain[n] = JSON.parse(clean);
+  body += `  ${n}: ${clean.replace(/\},\{"type":"(function|event|error)"/g, '},\n    {"type":"$1"')} as const,\n`;
+}
+body += "} as const;\n";
 const target = path.resolve(here, "../src/abis.generated.ts");
 if (!existsSync(target) || readFileSync(target, "utf8") !== body) writeFileSync(target, body);
 // The Python SDK ships the same ABIs as plain JSON.

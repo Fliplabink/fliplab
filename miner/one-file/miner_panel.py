@@ -30,15 +30,17 @@ def render(s, link=key_link, end="You can lock the phone or leave this page. If 
     if s["key"] and Path(s["key"]).exists():
         file = link(s["key"])
         if s["address"]:
-            parts.append('<p><b>%d. First save your key.</b> %s Show it to nobody. Without it, stake and earnings are lost when the machine is gone.</p><p style="font-size:19px;font-weight:700">%s</p>' % (number, "Copy this file to a second safe place, for example a USB stick." if s["home"] else "Tap this file and keep it safe.", file))
+            parts.append('<p><b>%d. First save your key.</b> %s Show it to nobody.%s</p><p style="font-size:19px;font-weight:700">%s</p>' % (number, "Copy this file to a second safe place, for example a USB stick." if s["home"] else "Tap this file and keep it safe.", "" if s["owner"] else " Without it, stake and earnings are lost when the machine is gone.", file))
             number += 1
+    if s["link"]:
+        parts.append('<p><b>Open this page and connect your main wallet:</b></p><p style="font-size:19px;font-weight:700;overflow-wrap:anywhere"><a href="%s" target="_blank" rel="noopener">%s</a></p>' % (e(s["link"]), e(s["link"])))
     if s["address"]:
         parts.append("<p><b>%d. Send this:</b></p>" % number)
         parts += ['<div style="font-size:19px;font-weight:700">%s</div>' % e(x) for x in s["send"]]
         parts.append('<p style="margin-bottom:0">to this address, on Robinhood Chain:</p><div style="%s">%s</div>' % (BOX, e(s["address"])))
     parts += ["<div>%s</div>" % e(x) for x in s["lines"]]
     if s["key"] and Path(s["key"]).exists() and not s["address"]:
-        parts.append('<p>Your key file, if you have not saved it yet: %s</p>' % file)
+        parts.append('<p>The file of the mining key, for another machine: %s Show it to nobody.</p>' % file if s["owner"] else '<p>Your key file, if you have not saved it yet: %s</p>' % file)
     parts.append('<p style="opacity:.75">Last look %s UTC. %s</p></div>' % (time.strftime("%H:%M:%S", time.gmtime()), e(end)))
     return "".join(parts)
 
@@ -70,6 +72,7 @@ def show(folder, seconds=5):
 
 def run(folder, settings):
     folder = Path(folder)
+    one_miner.ask_owner(folder, settings, read=input)
     one_miner.start(folder, settings)
     show(folder)
 
@@ -79,6 +82,8 @@ def leave(folder):
     if not (folder / "settings.json").exists():
         print("There is no miner next to this notebook.")
         return
+    if one_miner.owner_of(folder):
+        print("Your stake belongs to your main wallet, so you leave on the website: %s/miner" % one_miner.read_json(folder / "settings.json")["site"])
     (folder / "leave").touch()
     one_miner.start(folder)
     show(folder)

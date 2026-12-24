@@ -1,4 +1,4 @@
-import { abis } from "@infer/protocol";
+import { abis, accountAbis } from "@infer/protocol";
 import { parseDeployment, type ContractName, type Deployment } from "@infer/config";
 import type { Address } from "viem";
 
@@ -21,4 +21,7 @@ export function useContracts(): Contracts | null {
   return contracts;
 }
 export const getContracts = () => contracts;
+/** Makes the accounts that hold a miner's stake for its owner. Null where it is not deployed. */
+export const minerAccounts = deployment?.contracts.MinerAccounts ? { address: deployment.contracts.MinerAccounts, abi: accountAbis.MinerAccounts } : null;
+export const minerAccountAbi = accountAbis.MinerAccount;
 export { abis };

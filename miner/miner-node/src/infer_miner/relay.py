@@ -63,10 +63,11 @@ def local_request(content: bytes) -> tuple[str, str, dict[str, str], bytes]:
 
 
 class Relay:
-    def __init__(self, url: str, chain_id: int, key: bytes, port: int, max_body: int = 8 * 1024 * 1024):
+    def __init__(self, url: str, chain_id: int, key: bytes, port: int, max_body: int = 8 * 1024 * 1024, miner: str | None = None):
         u = urlparse(url)
         self._url = f"{'wss' if u.scheme == 'https' else 'ws'}://{u.netloc}{u.path}/m/connect"
         self._host, self._chain_id, self._account = u.netloc.lower(), chain_id, Account.from_key(key)
+        self._miner = (miner or self._account.address).lower()  # with an owner's wallet the miner is a contract, for which this key signs
         self._local, self._max = f"http://127.0.0.1:{port}", max_body + 64 * 1024
         self._loop = asyncio.new_event_loop()
         self._thread = threading.Thread(target=self._run, name="relay", daemon=True)
@@ -141,7 +142,7 @@ class Relay:
         hello = json.loads(await ws.recv())
         if hello.get("type") != "hello" or not re.fullmatch(r"[0-9a-f]{64}", str(hello.get("nonce"))):
             raise Refused("the relay does not speak this language")
-        miner = self._account.address.lower()
+        miner = self._miner
         # The text names the relay this node called, so another server cannot use the signature to pass for this miner.
         signed = self._account.sign_message(encode_defunct(text=login_message(self._host, self._chain_id, miner, hello["nonce"])))
         await ws.send(json.dumps({"type": "login", "miner": miner, "signature": "0x" + bytes(signed.signature).hex()}))

@@ -13,6 +13,9 @@ Addresses for this network are on the [contracts page](/contracts).
 | `EarningsVault` | Miners' shares inside the challenge window | The miner, or the buyer after upheld fraud |
 | `SpendVault` | Budgets for delegate keys | Channels and sessions inside the limits, or back to the owner |
 | `MinerRegistry` | Miner stakes | The miner after the delay, or slashing |
+{{#accounts}}
+| `MinerAccounts` | Nothing. Each miner account it makes holds one stake before it is registered, and earnings on their way | The owner's main wallet, or `MinerRegistry` as the stake |
+{{/accounts}}
 | `VerifierRegistry` | Verifier stakes and the verifier fee pool | Verifiers |
 | `StakingPool` | Stakes and staker rewards | Stakers |
 | `RewardReserve` | Reward tokens | The schedule only. There is no withdrawal for the owner |

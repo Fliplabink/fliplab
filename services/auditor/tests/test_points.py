@@ -84,6 +84,30 @@ def test_a_miner_with_another_model_gets_nothing(net, monkeypatch):
     assert {t["outcome"] for t in points.tasks(None, 2**62, 10)} == {"fail"} and points.totals() == []
 
 
+def test_a_miner_whose_stake_belongs_to_another_wallet(net, monkeypatch):
+    monkeypatch.setattr(pt, "ROUNDS", 2)
+    owner = net.open_account()
+    miner = net.miner(OWNER_WALLET=nf.OWNER)
+    account = miner.chain.address
+    points, clock = programme(net, miner)
+    play(points, clock)
+    assert points.overview()["miners"] == [{"miner": account, "points": "50000", "passed": 2}]
+    # The coins go to the wallets of people: an account exists on this chain only. All miners of one owner are one line.
+    points.store.run("INSERT INTO point_days VALUES (0,?,1,7000)", nf.OWNER.lower())
+    points.store.run("INSERT INTO point_days VALUES (0,?,1,3000)", MINER)
+    assert {b["address"]: int(b["amount"]) for b in points.payout()["balances"]} == {nf.OWNER: 50007 * E18, Account.from_key(MINER_KEY).address: 3 * E18}
+    # Replies signed with a key that the owner has replaced count no more.
+    net.as_owner(owner, account, "setOperator", Account.from_key(nf.NEXT_KEY).address)
+    clock.now = points.round_time(1, 0)
+    points.run_rounds()
+    assert points.tasks(account, 2**62, 1)[0]["reason"] == "The reply is incomplete or not signed by the miner"
+    miner.chain.account = Account.from_key(nf.NEXT_KEY)
+    clock.now = points.round_time(1, 1)
+    points.run_rounds()
+    points.run_checks()
+    assert points.tasks(account, 2**62, 1)[0]["outcome"] == "pass"
+
+
 def test_replies_that_do_not_count(net, monkeypatch):
     miner = net.miner()
 

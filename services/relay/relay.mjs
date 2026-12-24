@@ -6,7 +6,7 @@
  * This server can read what passes through it. It cannot change it unnoticed: requests are signed by the buyer, results by the miner.
  */
 import { randomBytes } from "node:crypto";
-import { recoverMessageAddress } from "viem";
+import { BaseError, ContractFunctionRevertedError, ContractFunctionZeroDataError, hashMessage, parseAbi, recoverMessageAddress } from "viem";
 import { WebSocketServer } from "ws";
 import { limiter } from "../../scripts/server/front.mjs";
 
@@ -40,8 +40,23 @@ export function frame(kind, id, content = "") {
 }
 export const unframe = (b) => (b.length < 5 ? null : { kind: b.readUInt8(0), id: b.readUInt32BE(1), content: b.subarray(5) });
 
-/** `allowed(address)` says whether this address may take customers now, or throws when that cannot be found out. */
-export function createRelay({ chainId, allowed, say = () => {}, ...options }) {
+const erc1271 = parseAbi(["function isValidSignature(bytes32 hash, bytes signature) view returns (bytes4)"]);
+/** Asks the contract at `address` whether it signed. Throws when the chain cannot be read. `client` is a public client of viem. */
+export const contractSignatures = (client) => async (address, { message, signature }) => {
+  if (!/^0x[0-9a-f]{130}$/i.test(String(signature))) return false;
+  try {
+    return (await client.readContract({ address, abi: erc1271, functionName: "isValidSignature", args: [hashMessage(message), signature] })) === "0x1626ba7e";
+  } catch (e) {
+    if (e instanceof BaseError && e.walk((x) => x instanceof ContractFunctionRevertedError || x instanceof ContractFunctionZeroDataError)) return false;
+    throw e;
+  }
+};
+
+/**
+ * `allowed(address)` says whether this address may take customers now, `contractSigned(address, { message, signature })` whether
+ * the contract at an address accepts a signature. Both throw when that cannot be found out. Without the second only keys can log in.
+ */
+export function createRelay({ chainId, allowed, contractSigned, say = () => {}, ...options }) {
   const o = { ...defaults, ...options };
   const miners = new Map(); // address -> the connection that gets new requests
   const all = new Set(); // every connection, also those that have not logged in
@@ -200,10 +215,19 @@ export function createRelay({ chainId, allowed, say = () => {}, ...options }) {
         return refuse("The login cannot be read");
       }
       const miner = String(login?.miner).toLowerCase();
-      const signer = await recoverMessageAddress({ message: loginMessage({ host, chainId, miner, nonce }), signature: login?.signature }).catch(() => null);
-      if (signer?.toLowerCase() !== miner) return refuse("The signature does not belong to this address");
+      const proof = { message: loginMessage({ host, chainId, miner, nonce }), signature: login?.signature };
+      const signer = await recoverMessageAddress(proof).catch(() => null);
+      const contract = signer?.toLowerCase() !== miner;
+      const wrong = "The signature does not belong to this address";
+      if (contract && (!signer || !contractSigned)) return refuse(wrong);
       const reason = await check(miner);
       if (reason) return refuse(reason);
+      if (contract) {
+        // Its stake belongs to another wallet: then the miner is a contract, which knows its mining key.
+        const signed = await contractSigned(miner, proof).catch(() => null);
+        if (!signed) return refuse(signed === null ? "The registration cannot be read at the moment" : wrong);
+        link.proof = proof;
+      }
       if (socket.readyState !== socket.OPEN) return;
       const before = miners.get(miner);
       if (!before && miners.size >= o.maxMiners) return refuse("This server has no room for more miners");
@@ -232,9 +256,13 @@ export function createRelay({ chainId, allowed, say = () => {}, ...options }) {
       link.socket.ping();
     }
   }, o.pingMs);
-  // A miner that was thrown out loses its place. When the chain cannot be read, everybody stays.
+  // A miner that was thrown out loses its place, and so does a mining key that its owner has replaced. When the chain cannot be
+  // read, everybody stays.
   const rechecks = setInterval(async () => {
-    for (const link of [...miners.values()]) if ((await allowed(link.miner).catch(() => true)) === false) link.socket.close(1008);
+    for (const link of [...miners.values()]) {
+      const stays = (await allowed(link.miner).catch(() => true)) && (!link.proof || (await contractSigned(link.miner, link.proof).catch(() => true)));
+      if (!stays) link.socket.close(1008);
+    }
   }, o.recheckMs);
   for (const t of [pings, rechecks]) t.unref();
 

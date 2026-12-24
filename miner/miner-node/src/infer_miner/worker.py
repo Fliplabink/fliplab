@@ -30,6 +30,10 @@ class Worker:
         self.s, self.chain, self.journal, self.engine = settings, chain, journal, engine
         self.ticker = Ticker("infer-worker")
         every = self.ticker.every
+        self.on_replaced = lambda: None  # ends the process, see cli.py
+        self._replaced = 0
+        if chain.owner:
+            every(settings.POLL_SECONDS * 6, "account", self.check_key)
         self.units = Units(chain, journal, settings.start_block)
         every(settings.POLL_SECONDS, "unit-events", self.units.scan_events)  # first: they decide which requests are prepaid
         every(settings.POLL_SECONDS, "events", self.scan_events)
@@ -51,6 +55,13 @@ class Worker:
     def me(self) -> str:
         return self.chain.address
 
+    def check_key(self) -> None:
+        """Stops this node once the owner has authorized another key. Asked twice: a node behind can still name an earlier key."""
+        self._replaced = self._replaced + 1 if self.chain.replaced() else 0
+        if self._replaced >= 2:
+            self.on_replaced()
+            raise ChainError("the owner has authorized another mining key, so this one can do nothing any more")
+
     # --- registration -----------------------------------------------------------------------------------------------------
     def register(self) -> str:
         """Registers, or updates an existing registration to match the configuration. Returns what was done."""
@@ -60,11 +71,18 @@ class Worker:
         need = self.chain.call("MinerRegistry", "requiredStake", self.s.CAPACITY_GN)
         stake = need if self.s.MINER_STAKE is None else self.s.MINER_STAKE
         if state == "None":
+            if self.chain.owner and not self.chain.call("MinerAccount", "stakeWaiting"):
+                raise ChainError("The owner has taken the stake back. This miner can register again once the owner has staked again")
             if stake < need:
                 raise ChainError(f"MINER_STAKE is {stake}, the registry needs at least {need} for this capacity")
             balance = self.chain.call("InferenceToken", "balanceOf", me)
             if balance < stake:
+                if self.chain.owner:
+                    raise ChainError(f"The account {self.me} holds {balance}, but the stake is {stake}. Its owner can send the rest to it")
                 raise ChainError(f"The miner wallet holds {balance}, but the stake is {stake}")
+            if self.chain.owner:  # everything that waits in the account becomes the stake
+                self.chain.send("MinerAccount", "register", self.s.PUBLIC_ENDPOINT, listings, self.s.CAPACITY_GN)
+                return "registered"
             self.chain.ensure_allowance("MinerRegistry", stake)
             self.chain.send("MinerRegistry", "register", self.s.PUBLIC_ENDPOINT, listings, 0, self.s.CAPACITY_GN, stake)
             return "registered"
@@ -291,7 +309,11 @@ class Worker:
         signed = self.engine.signed_state(w)
         if w["close_sig"] and signed and signed[0].cumulative_amount >= c.cumulative_amount:
             result = p.WorkResult.from_json(json.loads(w["close_result"]))
-            self.chain.send("ComputeChannel", "closeCooperative", signed[0].as_tuple(), result.as_tuple(), p.to_bytes(signed[1]), p.to_bytes(w["close_sig"]))
+            miner_sig = w["close_sig"]
+            if self.chain.owner and result.transcript_root == signed[0].transcript_root:
+                # The owner may have replaced the key that signed it.
+                miner_sig = p.sign(p.channel_close_message(self.chain.ctx("ComputeChannel"), cid, signed[0].nonce, signed[0].cumulative_amount, result), self.chain.key)
+            self.chain.send("ComputeChannel", "closeCooperative", signed[0].as_tuple(), result.as_tuple(), p.to_bytes(signed[1]), p.to_bytes(miner_sig))
             return
         payable = signed is not None and signed[0].cumulative_amount > 0
         if c.status == "Open":
@@ -300,7 +322,7 @@ class Worker:
                 return
             if payable:
                 self.chain.send("ComputeChannel", "closeByMiner", signed[0].as_tuple(), self._closing_result(w, signed[0]).as_tuple(), p.to_bytes(signed[1]))
-            elif now > c.expiry and not self.journal.turn_count(cid):
+            elif now > c.expiry and c.cumulative_amount == 0 and not self.journal.turn_count(cid):
                 self.chain.send("ComputeChannel", "releaseByMiner", p.bytes32(cid))
             return
         if payable and signed[0].cumulative_amount > c.cumulative_amount:
@@ -396,3 +418,13 @@ class Worker:
                 ready.append(p.bytes32(w["work_id"]))
         for i in range(0, len(ready), 50):
             self.chain.send("EarningsVault", "withdrawMany", ready[i : i + 50])
+        if self.chain.owner:
+            self._pay_owner(bool(ready))
+
+    def _pay_owner(self, earned: bool) -> None:
+        """The vault pays the account. From there anyone can send it on, and only to the owner. Less than one token waits, so that
+        nobody can make this key pay fees by sending crumbs."""
+        me = to_checksum_address(self.me)
+        waiting = self.chain.call("InferenceToken", "balanceOf", me)
+        if waiting >= (1 if earned else 10**18) and not self.chain.call("MinerAccount", "stakeWaiting"):
+            self.chain.send("MinerAccount", "payOut")
