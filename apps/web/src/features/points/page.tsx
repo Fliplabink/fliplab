@@ -15,6 +15,7 @@ type Overview = {
 
 /** The auditor sits next to the read API on the same server. */
 const base = apiUrl.replace(/\/s\/api$/, "/s/auditor");
+const amount = (x: string) => Number(x).toLocaleString("en", { maximumFractionDigits: 3 });
 const day = (seconds: number) => new Date(seconds * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 export function PointsPage() {
@@ -30,8 +31,8 @@ export function PointsPage() {
                 {([
                   ["Programme", `${day(o.start)} to ${day(o.end - 1)}`],
                   ["Days finished", `${o.finishedDays} of ${o.days}`],
-                  [`${t} mined`, o.given],
-                  ["Limits for each day", `${o.pointsPerDay} in total, ${o.mostPerMinerAndDay} for each miner`],
+                  [`${t} mined`, amount(o.given)],
+                  ["Limits for each day", `${amount(o.pointsPerDay)} in total, ${amount(o.mostPerMinerAndDay)} for each miner`],
                 ] as const).map(([name, value]) => <div key={name}><dt className="text-sm text-muted">{name}</dt><dd className="mt-1 tnum">{value}</dd></div>)}
               </dl>
               <p className="mt-5 text-sm text-muted">One {t} is meant to become one coin in the first block of our own network. That network does not exist yet and has no date. If it never starts, {t} is worth nothing. Our server keeps the balances for now. There is no token contract yet.</p>
@@ -39,7 +40,7 @@ export function PointsPage() {
             <Panel flush>
               {o.miners.length ? (
                 <Table caption={`${t} by miner`} head={<><Th>Miner</Th><Th num>Checks passed</Th><Th num>{t}</Th></>}>
-                  {o.miners.map((m) => <tr key={m.miner}><Td><AddressLink address={m.miner} internal={`/miners/${m.miner}`} /></Td><Td num>{formatInt(m.passed)}</Td><Td num>{m.points}</Td></tr>)}
+                  {o.miners.map((m) => <tr key={m.miner}><Td><AddressLink address={m.miner} internal={`/miners/${m.miner}`} /></Td><Td num>{formatInt(m.passed)}</Td><Td num>{amount(m.points)}</Td></tr>)}
                 </Table>
               ) : <EmptyState title={`No ${t} mined yet`}>Balances appear here after the first day with a passed check. A day ends at midnight UTC.</EmptyState>}
             </Panel>

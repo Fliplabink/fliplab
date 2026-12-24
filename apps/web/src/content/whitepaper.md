@@ -1,6 +1,6 @@
 # {{own}}: a network for AI compute that can be checked
 
-Version 1.4, 24 December 2026
+Version 1.5, 24 December 2026
 
 > The network described here has not started, and nobody outside the project has audited its software.
 
@@ -78,7 +78,7 @@ The rate is written into the vault contract and nobody can change it. It applies
 
 The total shrinks by the same factor, from 1,000,000,000 to 100,000,000. Your part of the total supply is therefore the same on the first day. The exchange itself creates no value and takes none away.
 
-At the start, every coin has ten tokens behind it. Coins whose tokens have not been exchanged yet sit in a contract on {{own}} and leave it only when tokens are locked. The project gives itself no coins, and there is no sale and no allocation for a team or investors. There is one group that receives coins without exchanging tokens: early miners, up to 300,000 coins, as section 7 describes. These coins are created in addition to the 100,000,000, so there can be up to 100,300,000 at the start. That is 0.3% more, and everyone else's part shrinks by as much. If the project holds tokens, it bought them or was given them, and it exchanges them like everyone else.
+At the start, every coin has ten tokens behind it. Coins whose tokens have not been exchanged yet sit in a contract on {{own}} and leave it only when tokens are locked. The project gives itself no coins, and there is no sale and no allocation for a team or investors. There is one group that receives coins without exchanging tokens: early miners, up to 3,000,000 coins, as section 7 describes. These coins are created in addition to the 100,000,000, so there can be up to 103,000,000 at the start. That is 3% more, and everyone else's part shrinks by up to 2.9%. If the project holds tokens, it bought them or was given them, and it exchanges them like everyone else.
 
 ### New coins
 
@@ -159,7 +159,7 @@ A market without miners finds no customers, and miners without customers do not 
 3. Our server repeats the work of every reply and compares the fingerprints, as in an audit.
 4. A reply that passes counts. One that is late, missing or unclear does not. A reply that another model made costs the {{early}} of the whole day.
 
-**How many.** At most 10,000 {{early}} a day for all miners together, and at most 500 a day for one. Each day's {{early}} is divided by the number of passed checks. With fewer than 20 miners a part of the 10,000 is not given out, and it is not made up for later. After 30 days there can be no more than 300,000.
+**How many.** At most 100,000 {{early}} a day for all miners together, and at most 5,000 a day for one. Each day's {{early}} is divided by the number of passed checks. With fewer than 20 miners a part of the 100,000 is not given out, and it is not made up for later. After 30 days there can be no more than 3,000,000.
 
 **What the questions are for.** They are arithmetic, logic, short programs and long tables, with answers we know. They show how often each model is right and how fast miners really are, and we publish both. They are not work for customers, and no customer pays for them.
 

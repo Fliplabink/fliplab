@@ -128,7 +128,7 @@ The last line is a real gap: this method mostly does not notice 8-bit weights.
 
 ## Parameters
 
-Defaults from [`packages/config/src/params.ts`](packages/config/src/params.ts). Each has limits in its contract, and changes wait 48 hours. The token amounts will be set at deployment, according to the price.
+Defaults from [`packages/config/src/params.ts`](packages/config/src/params.ts). Each has limits in its contract, and changes wait 48 hours. The token amounts are those set on Robinhood Chain, from [`deployments/4663.json`](deployments/4663.json).
 
 | Parameter | Default |
 |---|---|
@@ -138,9 +138,9 @@ Defaults from [`packages/config/src/params.ts`](packages/config/src/params.ts). 
 | Miner's time to answer a dispute | 2 hours. Late answers count until the timeout is recorded, and in the appeal window |
 | Appeal window | 48 hours |
 | Penalty for proven fraud | The whole stake |
-| Miner's stake | 10,000 $FLIP |
-| Verifier's stake | 25,000 $FLIP |
-| Bond for a dispute | 100 $FLIP. A buyer's first dispute on a work is free |
+| Miner's stake | 5,250,000 $FLIP |
+| Verifier's stake | 10,000,000 $FLIP |
+| Bond for a dispute | 420,000 $FLIP. A buyer's first dispute on a work is free |
 | Miner's stake is free after | 10 days |
 | Verifiers needed to replace the operator | 3, with at least 2 agreeing |
 | Longest channel | 30 days |
