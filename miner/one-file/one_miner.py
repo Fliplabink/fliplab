@@ -40,6 +40,14 @@ SETUP = [
     ("models", "downloading the model", 1, 20),
     ("trial", "testing the graphics card", 4, 20),
 ]
+#: The same steps on a person's own computer. See home.py.
+HOME_SETUP = [
+    ("machine", "checking the computer", 0.2, 2),
+    ("install", "installing software", 5, 90),
+    ("models", "downloading the model", 5, 180),
+    ("trial", "testing the computer", 5, 40),
+]
+STAY_ON = "Keep the computer on, awake and online: a miner that is away when a customer or a check needs it can lose stake."
 REPRICE_AFTER, REPRICE_FACTOR = 6 * 3600, 1.5
 MAX_LOG = 20_000_000
 KEY = re.compile(r"\b0x[0-9a-fA-F]{64}\b")
@@ -48,10 +56,10 @@ KEY = re.compile(r"\b0x[0-9a-fA-F]{64}\b")
 def key_text(address, key):
     return (
         "THE KEY OF YOUR MINER. Keep this file safe and show it to nobody.\n\n"
-        "Whoever has this key owns the stake and the earnings of this miner. If the rented machine is deleted and\n"
+        "Whoever has this key owns the stake and the earnings of this miner. If the computer it runs on is lost and\n"
         "you do not have this file, they are lost for good. Nobody can bring them back.\n\n"
         "Address: %s\nKey: %s\n\n"
-        "To go on with this miner on another machine, put this file next to the notebook before you start it.\n"
+        "To go on with this miner on another machine, put this file next to the notebook, or into the miner's folder, before you start it.\n"
         "To take the stake and earnings out later, import the key into your wallet app as a new account.\n" % (address, key)
     )
 
@@ -99,7 +107,7 @@ class Miner(runner.Test):
 
     def set_up(self):
         actions = {"machine": self.machine, "install": self.install, "models": self.fetch_models, "trial": self.trial}
-        for key, _, _, limit in SETUP:
+        for key, _, _, limit in HOME_SETUP if self.settings.get("home") else SETUP:
             if self.state["steps"].get(key, {}).get("ok"):
                 continue
             begin = time.time()
@@ -128,17 +136,24 @@ class Miner(runner.Test):
         env.update((self.rehearsal or {}).get("env", {}))
         return env
 
+    runtime = "vllm"
+
+    def spec(self):
+        return "%s=%s@%s" % (MODEL, self.model_dir(0), self.runtime)
+
+    def runtime_env(self):
+        return {"MAX_CONCURRENT_TURNS": str(TURNS_AT_ONCE), "VLLM_OPTIONS": json.dumps(self.options())}
+
     def options(self):
         return {**({"enforce_eager": True} if self.state.get("eager") else {}), **(self.rehearsal or {}).get("options", {})}
 
     def trial(self):
         """Serves a few prompts and checks the proofs as an auditor would. No money is asked for before this has worked."""
-        spec = "%s=%s@vllm" % (MODEL, self.model_dir(0))
         for eager in (False, True):
             self.state["eager"] = eager
             self.log("trial", "PROGRESS: loading the model" if not eager else "PROGRESS: trying again in the plain mode")
             try:
-                self.run("trial", [self.python, "-m", "infer_miner.cli", "doctor", spec, "--data-dir", self.folder, "--options", json.dumps(self.options())], self.python_env())
+                self.run("trial", [self.python, "-m", "infer_miner.cli", "doctor", self.spec(), "--data-dir", self.folder, "--options", json.dumps(self.options())], self.python_env())
                 return {"eager": eager}
             except Problem:
                 if self.rehearsal and "would pass an audit" in tail(self.logs / "trial.log"):
@@ -212,15 +227,15 @@ class Miner(runner.Test):
         env = {
             **self.python_env(), "CHAIN_ID": "4663", "RPC_URL": self.settings["rpc"], "DEPLOYMENTS_JSON": str(self.deployment_file), "EVIDENCE_URL": self.server + "/s/evidence",
             "GATEWAY_URL": self.server + "/s/gateway", "RELAY_URL": self.server, "HOST": "127.0.0.1", "PORT": str(PORT), "DATA_DIR": str(self.folder / "data"),
-            "MINER_PRIVATE_KEY": self.key_file.read_text().strip(), "MODELS": "%s=%s@vllm" % (MODEL, self.model_dir(0)), "MAX_CONCURRENT_TURNS": str(TURNS_AT_ONCE),
-            "PRICE_INPUT_PER_M": str(int(USD_IN / usd * 1e6) * 10**12), "PRICE_OUTPUT_PER_M": str(int(USD_OUT / usd * 1e6) * 10**12), "HEARTBEAT_SECONDS": "21600", "VLLM_OPTIONS": json.dumps(self.options()),
+            "MINER_PRIVATE_KEY": self.key_file.read_text().strip(), "MODELS": self.spec(),
+            "PRICE_INPUT_PER_M": str(int(USD_IN / usd * 1e6) * 10**12), "PRICE_OUTPUT_PER_M": str(int(USD_OUT / usd * 1e6) * 10**12), "HEARTBEAT_SECONDS": "21600", **self.runtime_env(),
         }
         for name in ("PUBLIC_ENDPOINT", "MINER_STAKE", "CAPACITY_GN", "RPC_FALLBACK_URL", "START_BLOCK"):
             env.pop(name, None)
         self.log("miner", "--- start %s" % runner.now())
         with open(str(self.logs / "miner.log"), "a") as out:
             # The folder is named so that end_leftover() recognises the process after a crash of this one.
-            self.process = subprocess.Popen([str(self.python), "-X", "folder=" + str(self.folder), "-m", "infer_miner.cli", "run"], stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, env=env, cwd=str(self.folder), start_new_session=True)
+            self.process = subprocess.Popen([str(self.python), "-X", "folder=" + str(self.folder), "-m", "infer_miner.cli", "run"], stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, env=env, cwd=str(self.folder), **runner.OWN_GROUP)
         self.started = time.time()
         self.state.update(command=self.process.pid, pricedAt=usd)
         self.save()
@@ -229,14 +244,11 @@ class Miner(runner.Test):
         if self.process is None:
             return
         try:
-            os.kill(self.process.pid, signal.SIGTERM)
+            self.process.send_signal(signal.CTRL_BREAK_EVENT if runner.WINDOWS else signal.SIGTERM)
             self.process.wait(45)
         except (OSError, subprocess.TimeoutExpired):
             pass
-        try:
-            os.killpg(self.process.pid, signal.SIGKILL)
-        except OSError:
-            pass
+        runner.end_group(self.process.pid)
         self.process.wait()
         self.process = None
         self.state.pop("command", None)
@@ -376,20 +388,22 @@ def status(folder):
     state, settings = read_json(folder / "state.json", {}), read_json(folder / "settings.json", {})
     running, phase, facts = runner.is_running(folder), state.get("phase", "setup"), state.get("facts") or {}
     symbol, site = settings.get("symbol", ""), settings.get("site", "")
-    s = {"running": running, "address": None, "send": [], "key": state.get("keyFile"), "tone": "work", "lines": []}
+    home = settings.get("home", False)
+    again = "Start it again" if home else "Open the menu Run and choose Run All Cells"
+    s = {"home": home, "running": running, "address": None, "send": [], "key": state.get("keyFile"), "tone": "work", "lines": []}
     if phase == "setup":
         done = state.get("steps", {})
         index = next((i for i, x in enumerate(SETUP) if not done.get(x[0], {}).get("ok")), len(SETUP) - 1)
-        key, what, expected, _ = SETUP[index]
+        key, what, expected, _ = (HOME_SETUP if home else SETUP)[index]
         spent = max(0.0, time.time() - state.get("stepStarted", time.time())) / 60
-        left = max(1, round(max(0.0, expected - spent) + sum(x[2] for x in SETUP[index + 1:])))
+        left = max(1, round(max(0.0, expected - spent) + sum(x[2] for x in (HOME_SETUP if home else SETUP)[index + 1:])))
         s["title"] = "Step %d of %d: %s" % (index + 1, len(SETUP), what)
         s["lines"] = [runner.progress(folder, key), "About %d minute%s left. You do not need to do anything." % (left, "" if left == 1 else "s")]
     elif phase == "failed":
-        s.update(tone="bad", title="This machine did not work")
-        s["lines"] = [state.get("note", ""), "You have paid nothing to the marketplace. Send us a screenshot, then rent another machine or run this again."] + state.get("failedLines", [])[-4:]
+        s.update(tone="bad", title="It did not work on this computer" if home else "This machine did not work")
+        s["lines"] = [state.get("note", ""), (("The miner is stopped, so that it does not hand in wrong work. Your stake is still there, but questions about finished work go unanswered: undo the last change to this computer, or put your key file on another one, today." if state.get("address") else "You have paid nothing. No stake was asked for.") if home else "You have paid nothing to the marketplace. Send us a screenshot, then rent another machine or run this again.")] + state.get("failedLines", [])[-4:]
     elif phase == "closed":
-        s.update(tone="wait", title="This machine is ready. The marketplace is not open yet", lines=["It goes on by itself when the marketplace opens. The machine costs money while it waits."])
+        s.update(tone="wait", title="This machine is ready. The marketplace is not open yet", lines=["It goes on by itself when the marketplace opens." + ("" if home else " The machine costs money while it waits.")])
     elif phase == "funds":
         need, have, eth = int(facts["needStake"]), int(facts["tokens"]), int(facts["eth"])
         s.update(tone="wait", title="Your turn: fund the miner", address=state["address"])
@@ -409,22 +423,22 @@ def status(folder):
             s.update(address=state["address"], send=["%s ETH" % amount(ETH_ASK)])
             s["lines"].append("The miner is running out of ETH for fees. Please send a little more on Robinhood Chain.")
         s["lines"] += ["Problem right now: " + p for p in state.get("problems", [])]
-        s["lines"].append("Pay for a job arrives about a week after the job ends. Keep the machine rented: without it the miner earns nothing, and customers it has accepted are let down.")
+        s["lines"].append("Pay for a job arrives about a week after the job ends. " + (STAY_ON if home else "Keep the machine rented: without it the miner earns nothing, and customers it has accepted are let down."))
     elif phase in ("leaving", "left"):
         date = time.strftime("%d %B %Y, %H:%M UTC", time.gmtime(facts.get("withdrawableAt", 0)))
         if phase == "left":
-            s.update(tone="good", title="The miner has left", lines=["Everything is in the miner's wallet: %s %s and %s ETH." % (amount(facts.get("tokens", 0), 2), symbol, amount(facts.get("eth", 0))), "Import the key from your key file into your wallet app to use it. Then you can destroy this machine."])
+            s.update(tone="good", title="The miner has left", lines=["Everything is in the miner's wallet: %s %s and %s ETH." % (amount(facts.get("tokens", 0), 2), symbol, amount(facts.get("eth", 0))), "Import the key from your key file into your wallet app to use it. " + ("Then you can delete the miner's folder, but keep the key file." if home else "Then you can destroy this machine.")])
         elif state.get("note") == "free":
-            s.update(tone="good", title="You can destroy this machine now", lines=["All jobs are finished and paid.", "Your stake is free on %s. Import the key from your key file into your wallet app, open %s/miner and take it out there." % (date, site)])
+            s.update(tone="good", title="You can switch the miner off now" if home else "You can destroy this machine now", lines=["All jobs are finished and paid.", "Your stake is free on %s. Import the key from your key file into your wallet app, open %s/miner and take it out there." % (date, site)])
         else:
-            s.update(tone="wait", title="Leaving: keep this machine rented", lines=["It takes no new customers. %d finished jobs are still being settled, which takes about a week." % facts.get("openWork", 0), "If you destroy the machine before that, you can lose this pay and even the stake.", "Your stake is free on %s." % date])
+            s.update(tone="wait", title="Leaving: keep this computer on" if home else "Leaving: keep this machine rented", lines=["It takes no new customers. %d finished jobs are still being settled, which takes about a week." % facts.get("openWork", 0), "If you %s before that," % ("switch the miner off" if home else "destroy the machine") + " you can lose this pay and even the stake.", "Your stake is free on %s." % date])
     elif phase == "ejected":
         s.update(tone="bad", title="This miner was removed from the marketplace", lines=["A check found wrong work, and the stake is gone. Please send us a screenshot."])
     if state.get("trouble"):
         s["lines"].append("Waiting: " + state["trouble"])
     if not running and phase not in ("failed",):
         s.update(tone="bad", title="The miner is not running")
-        s["lines"].insert(0, "Open the menu Run and choose Run All Cells. It goes on where it was.")
+        s["lines"].insert(0, again + ". It goes on where it was.")
     s["lines"] = [x for x in s["lines"] if x]
     return s
 

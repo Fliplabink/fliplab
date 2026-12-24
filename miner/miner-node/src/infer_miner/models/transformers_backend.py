@@ -1,4 +1,4 @@
-"""Hugging Face transformers runtime (CPU or GPU). Hidden states come from the generation passes themselves."""
+"""Hugging Face transformers runtime (CPU, NVIDIA or Apple GPU). Hidden states come from the generation passes themselves."""
 
 from __future__ import annotations
 
@@ -54,7 +54,8 @@ def stop_tokens(path: Path, tokenizer) -> set[int]:
 class TransformersBackend(Backend):
     name = "transformers"
 
-    def __init__(self, path: Path, device: str | None = None, dtype: str = "auto"):
+    def __init__(self, path: Path, device: str | None = None, dtype: str = "auto", max_context: int | None = None):
+        """device: cuda, mps (Apple) or cpu. max_context keeps long prompts from filling the memory of a small machine."""
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
@@ -65,7 +66,7 @@ class TransformersBackend(Backend):
         model = AutoModelForCausalLM.from_pretrained(path, dtype=dtype, local_files_only=True, trust_remote_code=False)
         self.model = model.to(self.device).eval()
         self.parameters = count_parameters(path)
-        self.context_length = context_length(path)
+        self.context_length = min(context_length(path), max_context or 2**31)
         self.stops = stop_tokens(path, self.tokenizer)
         self._lock = threading.Lock()
 
@@ -75,10 +76,10 @@ class TransformersBackend(Backend):
     def decode(self, tokens: Sequence[int]) -> str:
         return self.tokenizer.decode(list(tokens), skip_special_tokens=True)
 
-    def _step(self, tokens: Sequence[int], cache):
+    def _step(self, tokens: Sequence[int], cache, every_logit: bool = False):
         ids = self._torch.tensor([list(tokens)], device=self.device)
         # output_hidden_states[-1] is the state after the final norm, the input of the output layer.
-        return self.model(input_ids=ids, past_key_values=cache, use_cache=True, output_hidden_states=True)
+        return self.model(input_ids=ids, past_key_values=cache, use_cache=True, output_hidden_states=True, logits_to_keep=0 if every_logit else 1)
 
     def generate(self, prompt: Sequence[int], *, max_tokens: int, temperature: float, seed: int, tools: str | None = None, on_text: OnText | None = None) -> Generation:
         room = self.context_length - len(prompt)
@@ -115,7 +116,7 @@ class TransformersBackend(Backend):
         if any(not 0 <= t < self.model.config.get_text_config().vocab_size for t in tokens):
             raise ValueError("token id outside the vocabulary")
         with self._lock, self._torch.inference_mode():
-            out = self._step(tokens, None)
+            out = self._step(tokens, None, every_logit=True)
             hidden = out.hidden_states[-1][0, len(prompt) - 1 :]
             best = out.logits[0, len(prompt) - 1 :].argmax(-1).tolist()
             return Prefill(tensor_bits(hidden), [int(t) for t in best])
@@ -125,3 +126,5 @@ class TransformersBackend(Backend):
             self.model = None
             if self.device.startswith("cuda"):
                 self._torch.cuda.empty_cache()
+            elif self.device == "mps":
+                self._torch.mps.empty_cache()

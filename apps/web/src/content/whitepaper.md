@@ -1,6 +1,6 @@
 # {{own}}: a network for AI compute that can be checked
 
-Version 1.1, 23 December 2026
+Version 1.2, 24 December 2026
 
 > The network described here has not started, and nobody outside the project has audited its software.
 
@@ -8,7 +8,7 @@ Version 1.1, 23 December 2026
 
 {{name}} is a market where people and software agents pay GPU owners to run open-weight AI models. Each job leaves records that others can check, and a miner that is proven to have cheated loses its whole stake.
 
-The market opens on Robinhood Chain, where the token {{ticker}} launches. This paper describes the second step: {{own}}, a blockchain of our own. Four things change there.
+The market is open on Robinhood Chain, where the token {{ticker}} trades. This paper describes the second step: {{own}}, a blockchain of our own. Four things change there.
 
 | | On Robinhood Chain | On {{own}} |
 |---|---|---|
@@ -160,9 +160,9 @@ Moving is a choice. The contracts on Robinhood Chain have no end date, and work 
 
 ## 9. What exists and what is missing
 
-| Part | State on 23 December 2026 |
+| Part | State on 24 December 2026 |
 |---|---|
-| Contracts of the market | Written and tested on local copies. Not on Robinhood Chain yet |
+| Contracts of the market | Live on Robinhood Chain since 23 December 2026. No job has been done there yet |
 | Chain and bridge | A public test network with four validators runs on one server, with coins of no value |
 | Server setup | Rehearsed on five separate machines in a simulation. Not on rented servers |
 | Fingerprints on GPUs | Measured for two small models on one kind of card |

@@ -1,0 +1,83 @@
+name: Miner on Windows and Mac
+on:
+  push:
+    branches: [main, "try-*"]
+    paths: ["miner/**", "packages/sdk-py/**", ".github/workflows/home-miner.yml"]
+  pull_request:
+    paths: ["miner/**", "packages/sdk-py/**", ".github/workflows/home-miner.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: home-miner-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Starter, installation, model and check (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+          - os: macos-15
+          # PyTorch's newest attention code does not compile on the virtual graphics chip of these machines. A real Apple chip compiles it.
+          - os: macos-latest
+            without: "1"
+    env:
+      PYTORCH_MPS_DISABLE_PREFILL_ATTENTION: ${{ matrix.without }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.12" }
+      # The starter skips the download of the program when it is there already with the right hash.
+      - name: Build the program and its starters
+        shell: bash
+        run: |
+          python -X utf8 miner/one-file/build.py built --name home-miner --symbol FLIP --server https://market.example --site https://www.example.com
+          mkdir -p ~/home-miner/files && cp built/home-miner-home.py ~/home-miner/files/program.py
+      # These machines have no graphics card and may be too slow for customers. That is a correct answer of the check; the next step looks closer.
+      - name: Check this computer (Windows PowerShell)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          & ([scriptblock]::Create((Get-Content -Raw built/home-miner-windows.ps1))) check
+          exit 0
+      - name: Check this computer (Mac)
+        if: runner.os == 'macOS'
+        run: cat built/home-miner-mac.sh | bash -s check || true
+      - name: The model ran, and its work passes an audit on the processor
+        shell: bash
+        run: |
+          python -X utf8 - <<'END'
+          import json, pathlib
+          files = pathlib.Path.home() / "home-miner/files"
+          state = json.loads((files / "state.json").read_text(encoding="utf-8"))
+          print(json.dumps({k: state.get(k) for k in ("machine", "devices", "device", "note")}, indent=1))
+          assert all(state["steps"][k]["ok"] for k in ("machine", "install", "models")), state["steps"]
+          good = 0
+          for path in sorted(files.glob("trial-*.json")):
+              report = json.loads(path.read_text(encoding="utf-8"))
+              print(path.name, json.dumps(report, indent=1))
+              good += {c["check"]: c["state"] for c in report["checks"]}.get("fingerprints") == "ok"
+          assert good, "no device passed"
+          assert not (files / "key").exists(), "a check makes no wallet"
+          END
+      - name: Files to start and leave with a double click
+        shell: bash
+        run: ls ~/home-miner && test $(ls ~/home-miner | grep -cE '^(Start|Leave)\.(cmd|command)$') = 2
+      - name: Tests on this system
+        shell: bash
+        run: |
+          cd ~/home-miner/files
+          python=venv/bin/python; [ "$RUNNER_OS" != Windows ] || python=venv/Scripts/python.exe
+          python="$PWD/$python"
+          tools/uv pip install --quiet --python "$python" pytest
+          cd "$GITHUB_WORKSPACE/miner/miner-node"
+          "$python" -X utf8 -m pytest -q tests/test_home.py tests/test_transformers_backend.py tests/test_doctor.py
+      - name: Logs
+        if: always()
+        shell: bash
+        run: tail -n 60 ~/home-miner/files/logs/*.log

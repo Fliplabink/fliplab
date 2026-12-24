@@ -9,7 +9,6 @@ holds a lock on DIR/lock, so there is never a second one. After a crash or reboo
 """
 
 import datetime
-import fcntl
 import hashlib
 import json
 import math
@@ -26,6 +25,12 @@ import traceback
 import urllib.request
 import zipfile
 from pathlib import Path
+
+WINDOWS = os.name == "nt"
+if WINDOWS:
+    import msvcrt
+else:
+    import fcntl
 
 HERE = Path(__file__).resolve().parent
 SOURCES = HERE.parent  # sdk-py/, miner-node/ and gpu-test/ side by side
@@ -85,11 +90,44 @@ def take_lock(folder):
     """An open file that holds the lock, or None when another process has it. The lock ends with the process."""
     handle = open(str(Path(folder) / "lock"), "a")
     try:
-        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if WINDOWS:
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
         handle.close()
         return None
     return handle
+
+
+#: Popen arguments that put a program and everything it starts into a group of its own.
+OWN_GROUP = {"creationflags": getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)} if WINDOWS else {"start_new_session": True}
+
+
+def end_group(pid):
+    """Ends a program that was started with OWN_GROUP, and what it left behind."""
+    if WINDOWS:
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(pid)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return
+    try:
+        os.killpg(pid, signal.SIGKILL)
+    except OSError:
+        pass
+
+
+def command_line(pid):
+    """The command line of a running program, empty when there is none."""
+    if Path("/proc/self/cmdline").exists():
+        try:
+            return Path("/proc/%d/cmdline" % pid).read_bytes().decode("utf-8", "replace")
+        except OSError:
+            return ""
+    ask = ["powershell", "-NoProfile", "-Command", "(Get-CimInstance Win32_Process -Filter 'ProcessId=%d').CommandLine" % pid] if WINDOWS else ["ps", "-ww", "-p", str(pid), "-o", "command="]
+    try:
+        return subprocess.run(ask, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, universal_newlines=True, timeout=30).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
 
 
 def is_running(folder):
@@ -210,7 +248,7 @@ class Test:
         self.config = json.loads((SOURCES / "miner-node/src/infer_miner/data/sources.json").read_text())
         # Rehearsal on a machine without a GPU: these replace the installation and the models. Nobody sets them on a GPU.
         self.rehearsal = json.loads(os.environ.get("GPU_TEST_REHEARSAL", "null"))
-        self.python = Path(self.rehearsal["python"]) if self.rehearsal else self.folder / "venv" / "bin" / "python"
+        self.python = Path(self.rehearsal["python"]) if self.rehearsal else self.folder / "venv" / ("Scripts/python.exe" if WINDOWS else "bin/python")
         self.models = (self.rehearsal or {}).get("models") or self.config
         self.state = read_json(self.folder / "state.json", {}) or {}
         self.state.setdefault("startedAt", now())
@@ -225,11 +263,8 @@ class Test:
     def end_leftover(self):
         """A command that outlived a crash of this program would keep the graphics card's memory."""
         pid = self.state.pop("command", None)
-        try:
-            if pid and str(self.folder).encode() in Path("/proc/%d/cmdline" % pid).read_bytes():
-                os.killpg(pid, signal.SIGKILL)
-        except OSError:
-            pass
+        if pid and str(self.folder) in command_line(pid):
+            end_group(pid)
 
     def log(self, key, text):
         with open(str(self.logs / (key + ".log")), "a") as f:
@@ -240,7 +275,7 @@ class Test:
         self.log(key, "$ " + " ".join(map(str, command)))
         seconds = max(1.0, self.deadline - time.time())
         with open(str(self.logs / (key + ".log")), "a") as out:
-            p = subprocess.Popen([str(c) for c in command], stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, env={**os.environ, **(env or {})}, cwd=str(self.folder), start_new_session=True)
+            p = subprocess.Popen([str(c) for c in command], stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, env={**os.environ, **(env or {})}, cwd=str(self.folder), **OWN_GROUP)
             self.state["command"] = p.pid
             self.save()
             try:
@@ -248,10 +283,7 @@ class Test:
             except subprocess.TimeoutExpired:
                 code = None
             finally:
-                try:
-                    os.killpg(p.pid, signal.SIGKILL)  # also ends what the command left behind
-                except OSError:
-                    pass
+                end_group(p.pid)
                 p.wait()
                 self.state.pop("command", None)
         if code is None:
@@ -305,7 +337,7 @@ class Test:
         about = {"gpus": found, "freeDiskGB": round(free, 1), "system": platform.platform(), "machine": platform.machine(), "cpus": os.cpu_count(), "python": sys.version.split()[0]}
         try:
             about["memoryGB"] = round(os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 1e9, 1)
-        except (ValueError, OSError):
+        except (AttributeError, ValueError, OSError):  # Windows has no sysconf
             pass
         self.log("machine", json.dumps(about))
         self.state["machine"] = about

@@ -107,6 +107,8 @@ const config: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
       },
+      // PowerShell hands other types over as bytes, and the command in the miner's guide needs text.
+      { source: "/files/:name*.ps1", headers: [{ key: "Content-Type", value: "text/plain; charset=utf-8" }] },
     ];
   },
   webpack(cfg, { webpack }) {

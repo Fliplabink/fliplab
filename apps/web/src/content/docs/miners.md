@@ -7,9 +7,47 @@ Run open-weight models on your own GPUs, set your own prices and receive {{pct:s
 {{/rh}}
 
 {{#rh}}
-## The easy way: one file
+## On your own computer
 
-Anyone can be a miner. Nobody has to approve you. You do not need your own graphics card either: you can rent one by the hour, and a phone is enough to set it up.
+Anyone can be a miner. Nobody has to approve you. New: the miner runs on Windows and Mac.
+
+| | What you need |
+|---|---|
+| Windows | Windows 10 or 11, 64-bit. An NVIDIA card with 6 GB of memory or more and a current driver. Without one only a fast processor passes the test |
+| Mac | An Apple chip (M1 or newer) and macOS 14 or newer. Macs with an Intel processor do not work |
+| Both | 8 GB of memory, 15 GB of free disk, and a computer that can stay on |
+
+**1. Test it first.** This makes no wallet and asks for nothing. The download is 4 to 6 GB.
+
+On Windows, open **PowerShell** and paste:
+
+```
+& ([scriptblock]::Create((irm https://www.fliplab.ink/files/fliplab-miner-windows.ps1))) check
+```
+
+On a Mac, open **Terminal** and paste:
+
+```
+curl -fsSL https://www.fliplab.ink/files/fliplab-miner-mac.sh | bash -s check
+```
+
+The test answers a few prompts and then repeats the work on the processor, as our auditor does. A computer that is too slow, or whose results differ too much, is told so before any money is involved.
+
+**2. Start mining.** Open the folder **fliplab-miner** in your user folder and double-click **Start**. A page opens in your browser. It shows your key file, the address, and how much {{ticker}} and ETH to send on Robinhood Chain.
+
+**3. Keep a copy of the key file** in a second safe place. Never show it to anybody.
+
+**4. Leave the window open and the computer on.** A closed laptop sleeps, and an update can restart Windows at night. The miner does not start again by itself after a restart: double-click **Start**. A miner that is away for hours while it has open work can lose stake, see [below](#how-you-can-lose-stake).
+
+To stop for good, double-click **Leave** and keep the computer on until the page says you can switch the miner off.
+
+- It answers one customer at a time and reads up to 8,192 tokens. A rented card with the notebook below serves up to 16 at once.
+- **This way is new, and nobody has staked with it yet.** On small test machines the installation works on Windows and Mac, and the results of a Windows processor and of an Apple chip on macOS 15 passed the check. Those machines were too slow to mine. On a virtual Mac with macOS 26 the Apple chip gave wrong results, and the test refused it. An NVIDIA card under Windows has not been tried.
+- The whole way from the test to the first pay and to leaving has been done on a processor, on a copy of the real chain.
+
+## On a rented machine
+
+You do not need your own graphics card: you can rent one by the hour, and a phone is enough to set it up.
 
 **Download:** [the notebook for a phone or computer](/files/fliplab-miner.ipynb), or [the script for a terminal](/files/fliplab-miner.sh).
 
@@ -22,7 +60,7 @@ Anyone can be a miner. Nobody has to approve you. You do not need your own graph
 
 To see how it is, run the notebook again. To stop, open the file whose name ends in **LEAVE** and run that. Do not end the rental before the page says so, or you can lose your stake. The stake is free {{time:miner.unstakeDelay}} after you ask for it.
 
-- It can register only once the marketplace is open. Started earlier, it waits, and the rental costs money meanwhile.
+- The smallest stake is {{tokens:miner.minMinerStake}}. The page shows the exact amount to send.
 - The owner of the rented machine could read what is on it, also the key. Use this wallet for the miner only.
 - The graphics card part and the rest have each been tested. The whole way on a rented card and the real chain has not been done yet.
 

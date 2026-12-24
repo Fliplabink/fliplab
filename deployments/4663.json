@@ -1,0 +1,42 @@
+{
+  "chainId": 4663,
+  "startBlock": 144956668,
+  "deployedAt": 1798038342,
+  "contracts": {
+    "AuditPool": "0x6302F80E75Bd5Da4aa49feA2C7FdBb6d1AD1c75f",
+    "ComputeChannel": "0x945A68D96C0D418E67f79bE1dbfb5D2eb19f51b5",
+    "ComputeUnits": "0x66374a79ffa0E9d940bbAa9d854B50e4C4D585F2",
+    "DisputeManager": "0x023DCd0010f1B11E71090a170F2292a390cD4Fe4",
+    "EarningsVault": "0x7bE5ff2D6808A451C4765525249bd471C05e15BA",
+    "EvidenceStore": "0xCB331785123e53B5bDad701B0F8f75C7d4C3b2a5",
+    "HashlockEscrow": "0x98889033C6a33A812EceD4F90cf957642b1CaD3c",
+    "InferenceGovernor": "0x0B1a4d56562A8f44790382883d8fDAd8105b8FD0",
+    "InferenceToken": "0x6765D251Ad30e138a8e682e6e1eec17FDc6871D0",
+    "MinerRegistry": "0xcd5d54ea94c91e7c3c5b5b70918B3608674Ba73a",
+    "ProofRegistry": "0xd6Ce4f7c72894a93BE93F9015858256E61a3EB60",
+    "RewardReserve": "0x9A5929ed9b03641DA02d52351F225c4D6969acCB",
+    "SessionEscrow": "0xb9092735925406eC16EA012BA42053974be7158F",
+    "SpendVault": "0xBB985a1F0eB9FBAA3504040367D947dde62a3581",
+    "StakingPool": "0x70719378c2C5EfdeFCA98264D2a2264D86F58546",
+    "VerifierRegistry": "0x498B586c4c40C0a4f08485d1EE5eDa39c3E2F158"
+  },
+  "dealTokens": [
+    {
+      "address": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+      "symbol": "USDG",
+      "decimals": 6
+    },
+    {
+      "address": "0xCEC185eB182c47d1bA1EFc84e6959e18cd620Be4",
+      "symbol": "cbBTC",
+      "decimals": 8
+    }
+  ],
+  "sized": {
+    "miner.minMinerStake": "5250000000000000000000000",
+    "miner.capacityBondPerGn": "0",
+    "verifier.minVerifierStake": "10000000000000000000000000",
+    "dispute.challengeBond": "420000000000000000000000",
+    "audit.perVerdictFee": "1000000000000000000000"
+  }
+}

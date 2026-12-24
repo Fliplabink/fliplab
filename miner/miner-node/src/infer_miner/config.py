@@ -123,13 +123,15 @@ class Settings(ChainSettings):
     MAX_BODY_BYTES: int = Field(default=8 * 1024 * 1024, ge=1024)
     VLLM_OPTIONS: dict[str, Any] = Field(default_factory=dict)
     VLLM_TOOL_PARSER: str | None = None
+    #: Arguments of TransformersBackend, for example {"device": "mps", "max_context": 8192}.
+    TRANSFORMERS_OPTIONS: dict[str, Any] = Field(default_factory=dict)
 
     @field_validator("MODELS", mode="before")
     @classmethod
     def _models(cls, v: Any) -> Any:
         return tuple(parse_models(v)) if isinstance(v, str) else v
 
-    @field_validator("VLLM_OPTIONS", mode="before")
+    @field_validator("VLLM_OPTIONS", "TRANSFORMERS_OPTIONS", mode="before")
     @classmethod
     def _options(cls, v: Any) -> Any:
         return json.loads(v) if isinstance(v, str) else v

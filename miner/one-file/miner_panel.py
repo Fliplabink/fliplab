@@ -16,16 +16,21 @@ COLOURS = {"work": "#1f5fbf", "wait": "#a15c00", "good": "#0a7d33", "bad": "#b32
 BOX = "font-family:monospace;font-size:15px;line-height:1.4;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all;border:1px solid #999;border-radius:6px;padding:8px;margin:4px 0 10px"
 
 
-def render(s):
+def key_link(path):
     from IPython.display import FileLink
 
+    return FileLink(path)._repr_html_().replace("<a ", "<a download ", 1)
+
+
+def render(s, link=key_link, end="You can lock the phone or leave this page. If this time stands still, open the menu Run and choose Run All Cells."):
+    """link: how the page shows the key file, given its path."""
     e = html.escape
     parts = ['<div style="max-width:100%%;font-family:sans-serif;font-size:15px;line-height:1.45"><div style="font-size:23px;font-weight:800;line-height:1.25;margin:4px 0;color:%s">%s</div>' % (COLOURS[s["tone"]], e(s["title"]))]
     number = 1
     if s["key"] and Path(s["key"]).exists():
-        link = FileLink(s["key"])._repr_html_().replace("<a ", "<a download ", 1)
+        file = link(s["key"])
         if s["address"]:
-            parts.append('<p><b>%d. First save your key.</b> Tap this file and keep it safe. Show it to nobody. Without it, stake and earnings are lost when the machine is gone.</p><p style="font-size:19px;font-weight:700">%s</p>' % (number, link))
+            parts.append('<p><b>%d. First save your key.</b> %s Show it to nobody. Without it, stake and earnings are lost when the machine is gone.</p><p style="font-size:19px;font-weight:700">%s</p>' % (number, "Copy this file to a second safe place, for example a USB stick." if s["home"] else "Tap this file and keep it safe.", file))
             number += 1
     if s["address"]:
         parts.append("<p><b>%d. Send this:</b></p>" % number)
@@ -33,8 +38,8 @@ def render(s):
         parts.append('<p style="margin-bottom:0">to this address, on Robinhood Chain:</p><div style="%s">%s</div>' % (BOX, e(s["address"])))
     parts += ["<div>%s</div>" % e(x) for x in s["lines"]]
     if s["key"] and Path(s["key"]).exists() and not s["address"]:
-        parts.append('<p>Your key file, if you have not saved it yet: %s</p>' % link)
-    parts.append('<p style="opacity:.75">Last look %s UTC. You can lock the phone or leave this page. If this time stands still, open the menu Run and choose Run All Cells.</p></div>' % time.strftime("%H:%M:%S", time.gmtime()))
+        parts.append('<p>Your key file, if you have not saved it yet: %s</p>' % file)
+    parts.append('<p style="opacity:.75">Last look %s UTC. %s</p></div>' % (time.strftime("%H:%M:%S", time.gmtime()), e(end)))
     return "".join(parts)
 
 

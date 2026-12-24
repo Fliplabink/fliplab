@@ -63,10 +63,41 @@ Channels that are open keep their price.
 - The owner of the rented machine could read what is on it, including the key. Use this wallet for nothing else.
 - If the marketplace's server is down, miners behind it get no customers. A miner with its own `https` address does not depend on it: see [Running a miner](miners.md).
 
+## On a person's own computer
+
+`miner/one-file/home.py` is the same miner for Windows and Mac. vLLM needs Linux, so the model runs on PyTorch directly, one customer at a time and with prompts of up to 8,192 tokens.
+
+| File | |
+|---|---|
+| `fliplab-miner-windows.ps1`, `fliplab-miner-mac.sh` | Starters. They fetch `uv` and Python, compare the program with its known hash and run it. `check` tests only, `leave` leaves |
+| `fliplab-miner-home.py` | The program with all sources in plain text |
+
+Everything is in `fliplab-miner` in the user's folder. The page is served on `127.0.0.1:18475` for that computer only. It changes nothing and does not hold the key. Requests come through the relay, so no port is opened.
+
+**The check.** How well a graphics chip agrees with the auditors was measured on one RTX 3090. A home computer can have any chip. So before a wallet exists, five short prompts and a long one are answered on the
+graphics chip and repeated on the processor of the same computer, which is what an auditor does. Every fingerprint has to be within the tolerance, and the speed at least 8 tokens per second. If the chip fails, the
+processor is tried. After an update of the system or the driver the check runs again. It is a sample: it makes a failed audit unlikely, it does not rule one out.
+
+**PyTorch for NVIDIA cards on Windows** comes from download.pytorch.org: the build for CUDA 13.0 with driver 580 or newer, else the one for CUDA 12.6, which also knows the GTX 10 series.
+
+**What it does not do.** It does not start by itself after a restart of the computer. It cannot keep a closed laptop awake.
+
 ## State
 
 Rehearsed from an empty folder to its first pay on a copy of Robinhood Chain, with the real vLLM engine on a processor.
 The steps on a graphics card passed in the GPU test. **Both together, on a rented machine and the real chain, have not been done yet.**
+
+The home miner has done the same rehearsal on a processor: test, stake, customer, crash, audit, pay and leaving.
+`.github/workflows/home-miner.yml` of the public repository runs its starters, the installation, the real model and the check on GitHub's Windows and Mac machines. Results of 24 December 2026:
+
+| Machine | Fingerprints that pass | Tokens per second | Result of the check |
+|---|---|---|---|
+| Windows, processor (two runs) | 19 of 19, twice | 2.4 and 0.7 | Refused, too slow |
+| macOS 15, virtual Apple graphics chip | 19 of 19 | 7.0 | Refused, too slow (8 are needed) |
+| macOS 26, virtual Apple graphics chip, with `PYTORCH_MPS_DISABLE_PREFILL_ATTENTION=1` | 0 of 24 | 8.3 | Refused, wrong results. Without that setting PyTorch 2.14 stops with an error there |
+| macOS 26, processor | 21 of 21 | 3.4 | Refused, too slow |
+
+**It has not run on an NVIDIA card under Windows or on a Mac that is not virtual, and nobody has staked with it on the real chain.**
 
 Visitors download the files from `/files/` on the website (`apps/web/public/files`). A test fails when they are older than the sources.
 Build them again with

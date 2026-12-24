@@ -1,0 +1,2 @@
+# Files are found and compared by their hash, so git must not change a line ending on Windows.
+* -text

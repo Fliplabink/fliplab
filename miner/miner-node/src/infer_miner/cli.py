@@ -75,7 +75,9 @@ def cmd_doctor(a: argparse.Namespace) -> int:
     from .doctor import examine
     from .models.registry import ModelSpec
 
-    report = examine(ModelSpec.parse(a.model), a.data_dir, a.turns, a.max_tokens, json.loads(a.options))
+    report = examine(ModelSpec.parse(a.model), a.data_dir, a.turns, a.max_tokens, json.loads(a.options), a.audit_on, a.min_speed)
+    if a.out:
+        a.out.write_text(json.dumps(report, indent=2) + "\n")
     if a.json:
         print(json.dumps(report, indent=2))
     else:
@@ -95,6 +97,9 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--turns", type=int, default=4, choices=range(1, 21), metavar="1-20")
     d.add_argument("--max-tokens", type=int, default=96)
     d.add_argument("--options", default="{}", help="JSON of extra runtime arguments, like VLLM_OPTIONS")
+    d.add_argument("--audit-on", metavar="DEVICE", help="repeat the work on this device to check it, for example cpu, as auditors do (transformers only)")
+    d.add_argument("--min-speed", type=float, default=0, help="tokens per second below which the machine is not ready")
+    d.add_argument("--out", type=Path, help="also write the full report to this file")
     d.add_argument("--json", action="store_true", help="print the full report")
     d.set_defaults(fn=cmd_doctor)
     sub.add_parser("run", help="register if needed, then serve (configuration comes from the environment)").set_defaults(fn=cmd_run)

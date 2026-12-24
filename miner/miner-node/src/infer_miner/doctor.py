@@ -6,8 +6,9 @@ import math
 import shutil
 import subprocess
 import time
+from functools import partial
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from .calibrate import PROMPTS, compare_turns, stats
 from .models.base import Backend
@@ -15,6 +16,8 @@ from .models.registry import ModelSpec, describe, load_backend, runtime_options
 
 #: Room for the journal and the evidence of served turns, which must survive for weeks.
 MIN_FREE_GB = 20
+#: One longer prompt, about 1,500 tokens: other code paths of a graphics driver than a short question.
+LONG_PROMPT = "Read these notes, then name the three most important ones.\n" + "\n".join(f"Note {i}: {PROMPTS[i % len(PROMPTS)]}" for i in range(1, 101))
 
 
 def gpus() -> list[dict[str, Any]]:
@@ -26,10 +29,12 @@ def gpus() -> list[dict[str, Any]]:
     return [{"name": n, "memoryMiB": int(total), "usedMiB": int(used), "driver": driver} for n, total, used, driver in rows if total.isdigit() and used.isdigit()]
 
 
-def work(backend: Backend, turns: int, max_tokens: int) -> dict[str, Any]:
-    """Serves a few prompts, then checks the fingerprints the way an auditor would."""
+def work(backend: Backend, turns: int, max_tokens: int, auditor: Callable[[], Backend] | None = None, min_speed: float = 0) -> dict[str, Any]:
+    """Serves a few prompts, then checks the fingerprints the way an auditor would. With `auditor` a second backend checks them;
+    it is loaded after the first one is closed, so a small machine needs memory for one model only. A machine that does not even
+    reach half of `min_speed` stops after its first reply, because the rest would take it most of an hour."""
     done, tokens, seconds, first = [], 0, 0.0, []
-    for i, text in enumerate(PROMPTS[:turns]):
+    for i, text in enumerate([*PROMPTS[:turns], *([LONG_PROMPT] if auditor else [])]):
         prompt = backend.encode_chat([{"role": "user", "content": text}])
         start = time.perf_counter()
         seen: list[float] = []
@@ -39,15 +44,29 @@ def work(backend: Backend, turns: int, max_tokens: int) -> dict[str, Any]:
         if seen:
             first.append(seen[0] - start)
         done.append((prompt, g))
-    chunks, agreement = compare_turns(done, backend)
+        if 2 * tokens < min_speed * seconds:
+            break
+    if auditor:
+        backend.close()
+        checker = auditor()
+        try:
+            chunks, agreement = compare_turns(done, checker)
+        finally:
+            checker.close()
+    else:
+        chunks, agreement = compare_turns(done, backend)
     return {
-        "turns": turns, "outputTokens": tokens, "tokensPerSecond": round(tokens / seconds, 1) if seconds else None,
+        "turns": len(done), "outputTokens": tokens, "tokensPerSecond": round(tokens / seconds, 1) if seconds else None,
         "secondsToFirstText": round(sum(first) / len(first), 3) if first else None, "sameTokenShare": None if math.isnan(agreement) else round(agreement, 4), "fingerprints": stats(chunks),
         "chunks": chunks,
     }
 
 
-def examine(spec: ModelSpec, data_dir: Path, turns: int = 4, max_tokens: int = 96, options: dict[str, Any] | None = None) -> dict[str, Any]:
+def examine(spec: ModelSpec, data_dir: Path, turns: int = 4, max_tokens: int = 96, options: dict[str, Any] | None = None,
+            audit_on: str | None = None, min_speed: float = 0) -> dict[str, Any]:
+    """audit_on: a device ("cpu") that repeats the work of a transformers model, as the network's auditors do on a processor."""
+    if audit_on and spec.runtime != "transformers":
+        raise ValueError("a second device can check transformers models only")
     checks: list[dict[str, Any]] = []
 
     def check(name: str, state: str, detail: str) -> None:
@@ -77,7 +96,8 @@ def examine(spec: ModelSpec, data_dir: Path, turns: int = 4, max_tokens: int = 9
         backend = load_backend(spec.path, spec.runtime, **runtime_options(spec.runtime, options))
         try:
             check("load", "ok", f"{time.perf_counter() - start:.1f} s")
-            result = work(backend, turns, max_tokens)
+            auditor = partial(load_backend, spec.path, spec.runtime, device=audit_on) if audit_on else None
+            result = work(backend, turns, max_tokens, auditor, min_speed)
         finally:
             backend.close()
     except Exception as e:  # noqa: BLE001 - whatever a runtime or driver throws is the finding
@@ -86,11 +106,12 @@ def examine(spec: ModelSpec, data_dir: Path, turns: int = 4, max_tokens: int = 9
         return report
     chunks = result.pop("chunks")
     report["work"] = result
-    check("speed", "ok", f"{result['tokensPerSecond']} tokens per second, one request at a time")
+    speed = result["tokensPerSecond"] or 0
+    check("speed", "ok" if speed >= min_speed else "fail", f"{speed} tokens per second, one request at a time" + (f". This needs {min_speed:g} or more" if speed < min_speed else ""))
     if info.tolerance is None:
         check("fingerprints", "warn", f"{len(chunks)} made and compared, but no tolerance is known to judge them")
     else:
         passed = sum(c.within(info.tolerance) for c in chunks)
-        check("fingerprints", "ok" if chunks and passed == len(chunks) else "fail", f"{passed} of {len(chunks)} would pass an audit repeated on this machine")
+        check("fingerprints", "ok" if chunks and passed == len(chunks) else "fail", f"{passed} of {len(chunks)} would pass an audit repeated on this machine" + (f" ({audit_on})" if audit_on else ""))
     report["ready"] = all(c["state"] != "fail" for c in checks)
     return report

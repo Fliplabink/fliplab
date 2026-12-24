@@ -24,6 +24,12 @@ def test_a_working_machine_passes(tmp_path, monkeypatch):
     assert not (tmp_path / "not").exists()
 
 
+def test_a_hopeless_machine_is_told_so_after_one_reply(tmp_path, monkeypatch):
+    monkeypatch.setattr(doctor, "gpus", lambda: [])
+    r = doctor.examine(ModelSpec.parse("infer-ref-a"), tmp_path, turns=3, max_tokens=20, min_speed=1e9)
+    assert not r["ready"] and r["work"]["turns"] == 1 and states(r)["speed"] == "fail" and states(r)["fingerprints"] == "ok"
+
+
 def test_missing_weights_are_a_finding_not_a_crash(tmp_path):
     r = doctor.examine(ModelSpec("x", tmp_path / "none", "transformers"), tmp_path)
     assert not r["ready"] and states(r)["model run"] == "fail"

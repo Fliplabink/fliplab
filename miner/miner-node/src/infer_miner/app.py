@@ -9,6 +9,7 @@ import threading
 import time
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from typing import Any, AsyncIterator
 
 from fastapi import FastAPI, Request
@@ -34,7 +35,7 @@ UNKNOWN_QUEUE = 64
 
 
 def load_models(s: Settings) -> list[ServedModel]:
-    options = {"tool_parser": s.VLLM_TOOL_PARSER, "engine_options": {"max_num_seqs": s.turns_at_once, **s.VLLM_OPTIONS}}
+    options = {"vllm": {"tool_parser": s.VLLM_TOOL_PARSER, "engine_options": {"max_num_seqs": s.turns_at_once, **s.VLLM_OPTIONS}}, "transformers": s.TRANSFORMERS_OPTIONS}
     out = []
     for spec in s.MODELS:
         info = describe(spec, tool_calls=s.VLLM_TOOL_PARSER is not None, cache=s.DATA_DIR / "model-hashes.json")
@@ -42,7 +43,9 @@ def load_models(s: Settings) -> list[ServedModel]:
         if s.DEMO_CHEAT and spec.model_id == "infer-ref-a":
             path = builtin_path("infer-ref-b")
             log.warning("DEMO_CHEAT is on: infer-ref-b answers for infer-ref-a, so audits of this miner should fail")
-        backend = load_backend(path, spec.runtime, **(options if spec.runtime == "vllm" else {}))
+        backend = load_backend(path, spec.runtime, **options.get(spec.runtime, {}))
+        if spec.runtime == "transformers":
+            info = replace(info, context_length=min(info.context_length, backend.context_length))  # customers see the limit of this machine
         out.append(ServedModel(info, backend, s.PRICE_INPUT_PER_M, s.PRICE_OUTPUT_PER_M))
         log.info("loaded %s (%s, %s parameters)", info.model_id, info.model_hash, info.parameters)
     return out
