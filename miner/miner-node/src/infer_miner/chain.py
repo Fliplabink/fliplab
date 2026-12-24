@@ -294,7 +294,12 @@ class Chain:
                 if key not in self._events:
                     continue
                 contract, name = self._events[key]
-                data = self._contracts[0][contract].events[name]().process_log(entry)
+                try:
+                    data = self._contracts[0][contract].events[name]().process_log(entry)
+                except UnicodeDecodeError:
+                    # Anyone can put a broken text into an event. It must not stop the reader for good.
+                    log.warning("skipped %s in block %s: its text is not UTF-8", name, entry["blockNumber"])
+                    continue
                 out.append(Event(contract, name, {k: _plain(v) for k, v in data["args"].items()}, entry["blockNumber"], entry["logIndex"], "0x" + bytes(entry["transactionHash"]).hex()))
             yield to, out
             start = to + 1

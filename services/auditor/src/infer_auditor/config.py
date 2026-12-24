@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from pathlib import Path
 from typing import Literal
 
@@ -19,6 +20,8 @@ class Settings(ChainSettings):
     AUDIT_EPOCH_MODE: Literal["commit", "immediate"] = "commit"
     DISPUTE_MISSING_EVIDENCE: bool = False
     MAX_EVIDENCE_BYTES: int = Field(default=64 * 1024 * 1024, ge=1024)
+    #: First day (UTC, 2027-01-31) of the points programme in points.py. Without it there is no programme.
+    POINTS_START: date | None = None
     #: Per client address, without /health.
     RATE_LIMIT_PER_MIN: int = Field(default=120, ge=1)
     PORT: int = Field(default=8080, ge=0, le=65535)

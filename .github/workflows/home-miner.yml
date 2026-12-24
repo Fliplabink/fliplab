@@ -36,7 +36,7 @@ jobs:
       - name: Build the program and its starters
         shell: bash
         run: |
-          python -X utf8 miner/one-file/build.py built --name home-miner --symbol FLIP --server https://market.example --site https://www.example.com
+          python -X utf8 miner/one-file/build.py built --name home-miner --symbol TEST --server https://market.example --site https://www.example.com
           mkdir -p ~/home-miner/files && cp built/home-miner-home.py ~/home-miner/files/program.py
       # These machines have no graphics card and may be too slow for customers. That is a correct answer of the check; the next step looks closer.
       - name: Check this computer (Windows PowerShell)

@@ -15,7 +15,7 @@ const [, title, version, body] = /^# (.+)\n+([^\n]+)\n([\s\S]*)$/.exec(text);
 
 const esc = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const inline = (t) => (typeof t === "string" ? spans(t) : t).map((s) =>
-  s.kind === "text" ? esc(s.text) : s.kind === "code" ? `<code>${esc(s.text)}</code>` : s.kind === "bold" ? `<strong>${inline(s.spans)}</strong>` : `<a href="${esc(s.href)}">${esc(s.text)}</a>`).join("");
+  s.kind === "text" ? esc(s.text) : s.kind === "code" ? `<code>${esc(s.text)}</code>` : s.kind === "bold" ? `<strong>${inline(s.spans)}</strong>` : `<a href="${esc(s.href.startsWith("/") ? brand.domain + s.href : s.href)}">${esc(s.text)}</a>`).join("");
 const html = (b) => {
   if (b.kind === "heading") return `<h${b.level} id="${b.id}">${inline(b.text)}</h${b.level}>`;
   if (b.kind === "quote") return `<p class="note">${inline(b.text)}</p>`;

@@ -1,6 +1,6 @@
 # {{own}}: a network for AI compute that can be checked
 
-Version 1.2, 24 December 2026
+Version 1.3, 24 December 2026
 
 > The network described here has not started, and nobody outside the project has audited its software.
 
@@ -78,7 +78,7 @@ The rate is written into the vault contract and nobody can change it. It applies
 
 The total shrinks by the same factor, from 1,000,000,000 to 100,000,000. Your part of the total supply is therefore the same on the first day. The exchange itself creates no value and takes none away.
 
-At the start, every coin has ten tokens behind it. Coins whose tokens have not been exchanged yet sit in a contract on {{own}} and leave it only when tokens are locked. The project gives itself no coins, and there is no sale and no allocation for a team or investors. If the project holds tokens, it bought them or was given them, and it exchanges them like everyone else.
+At the start, every coin has ten tokens behind it. Coins whose tokens have not been exchanged yet sit in a contract on {{own}} and leave it only when tokens are locked. The project gives itself no coins, and there is no sale and no allocation for a team or investors. There is one group that receives coins without exchanging tokens: early miners, up to 300,000 coins, as section 7 describes. These coins are created in addition to the 100,000,000, so there can be up to 100,300,000 at the start. That is 0.3% more, and everyone else's part shrinks by as much. If the project holds tokens, it bought them or was given them, and it exchanges them like everyone else.
 
 ### New coins
 
@@ -143,8 +143,31 @@ Moving is a choice. The contracts on Robinhood Chain have no end date, and work 
 
 - **Holders** lock tokens on the bridge page and receive coins at the same address.
 - **Miners** finish open work, ask to unstake, wait 10 days, withdraw, exchange, and register again. The stake is a tenth of the number, so it is the same part of the supply.
-- **Rewards** start with the first block of {{own}}. Work done on Robinhood Chain earns what the customer paid and does not count towards later rewards.
+- **Rewards** start with the first block of {{own}}. Paid work on Robinhood Chain earns what the customer paid and nothing more. Miners can also collect points before the start, under the rules below.
 - **Tokens that stay** on Robinhood Chain remain ordinary tokens. They can be exchanged later at the same rate, as long as the bridge runs.
+
+### Points for early miners
+
+A market without miners finds no customers, and miners without customers do not stay. For 30 days from 24 December 2026, miners can therefore collect points while they wait.
+
+**What a point is.** An entry in a public list. It is not a token. It cannot be sent, sold or exchanged for {{ticker}} on Robinhood Chain. We plan to give one coin for each point in the first block of {{own}}. **That network does not exist yet and has no date. If it never starts, points are worth nothing.**
+
+**How to get them.**
+
+1. The miner is registered on Robinhood Chain with its full stake and serves a model of at least one billion parameters that our auditor can check.
+2. Once in every hour, at a moment that is not announced, every such miner gets a new question. It has two minutes to answer. Customers go first: a miner that is busy with one misses the question.
+3. Our server repeats the work of every reply and compares the fingerprints, as in an audit.
+4. A reply that passes counts. One that is late, missing or unclear does not. A reply that another model made costs the points of the whole day.
+
+**How many.** At most 10,000 points a day for all miners together, and at most 500 a day for one. Each day's points are divided by the number of passed checks. With fewer than 20 miners a part of the 10,000 is not given out, and it is not made up for later. After 30 days there can be no more than 300,000.
+
+**What the questions are for.** They are arithmetic, logic, short programs and long tables, with answers we know. They show how often each model is right and how fast miners really are, and we publish both. They are not work for customers, and no customer pays for them.
+
+**Several miners of one person.** Each one needs the full stake. A person with several stakes can collect several times, up to the daily limit of each. We cannot see whether two miners share one machine.
+
+**Who decides.** The questions, the checks and the list come from our own server, not from a contract. Everyone can read each reply's result and the list, but has to trust us for them. A miner that loses its stake for cheating loses all its points. Points never lead to a loss of stake.
+
+The list is on the [points page](/points). It is final 14 days after the last day, so that a dispute over the last paid work can still end first.
 
 ## 8. Risks
 
@@ -157,6 +180,7 @@ Moving is a choice. The contracts on Robinhood Chain have no end date, and work 
 7. **Jobs are not private.** The miner reads them, and the evidence is open to anyone with its hash.
 8. **The price can fall to nothing.** So can the value of a stake, which then deters less. {{ticker}} is meant for paying for compute. This paper is not an offer and not financial advice.
 9. **Rules may change.** Laws on tokens and on staking differ between countries and can limit who may take part.
+10. **Points may come to nothing.** They depend on a network that has not started. The law in some countries may also stop us from giving coins for them, or stop you from receiving them.
 
 ## 9. What exists and what is missing
 
@@ -168,6 +192,7 @@ Moving is a choice. The contracts on Robinhood Chain have no end date, and work 
 | Fingerprints on GPUs | Measured for two small models on one kind of card |
 | Miner software on a GPU | Passed two tests on a rented card. It has not served a customer yet |
 | Outside audit | None |
+| Points for early miners | Started on 24 December 2026, for 30 days. No coins have been given. The step that puts them into the first block is not built yet |
 | Software upgrade of a running network | Not rehearsed |
 | Block explorer | None |
 

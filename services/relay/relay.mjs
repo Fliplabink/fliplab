@@ -10,7 +10,7 @@ import { recoverMessageAddress } from "viem";
 import { WebSocketServer } from "ws";
 import { limiter } from "../../scripts/server/front.mjs";
 
-const ROUTES = { GET: /^\/(health|info)$/, POST: /^\/(channels\/0x[0-9a-f]{64}\/(turns|state|close)|sessions\/0x[0-9a-f]{64}\/(turns|cosign))$/i };
+const ROUTES = { GET: /^\/(health|info)$/, POST: /^\/(channels\/0x[0-9a-f]{64}\/(turns|state|close)|sessions\/0x[0-9a-f]{64}\/(turns|cosign)|tasks)$/i };
 /** Kinds of frames: one byte, then the number of the request in four, then the content. */
 export const KIND = { request: 1, cancel: 2, head: 3, data: 4, end: 5, fail: 6 };
 const TYPES = /^(application\/json|text\/event-stream)(;.*)?$/i;

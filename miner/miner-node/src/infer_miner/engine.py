@@ -7,8 +7,9 @@ import json
 import logging
 import threading
 import time
+from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import Any, Callable, Mapping
+from typing import Any, Callable, Iterator, Mapping
 
 import httpx
 from eth_abi.exceptions import EncodingError
@@ -17,7 +18,7 @@ from eth_utils import to_checksum_address
 from . import protocol as p
 from .chain import Chain
 from .journal import Journal
-from .models.base import Backend, Busy, ContextOverflow
+from .models.base import Backend, Busy, ContextOverflow, Generation
 from .models.registry import ModelInfo
 
 log = logging.getLogger("infer.engine")
@@ -74,6 +75,7 @@ class Engine:
         self.http = http or httpx.Client(timeout=30)
         self.busy = Busy()
         self._slots = threading.Semaphore(max_concurrent)
+        self._waiting = 0  # customers' turns that have no slot yet
         self._running: set[str] = set()
         self._guard = threading.Condition()
         self._upload_locks: dict[str, threading.Lock] = {}
@@ -332,11 +334,39 @@ class Engine:
             limit = min(limit, max(affordable, units_due - len(prompt)))
         return PreparedTurn(dict(work), model, request, prompt, len(turns), owed, limit, [k for k in UNRECORDED if raw.get(k) is not None])
 
+    @contextmanager
+    def _slot(self) -> Iterator[None]:
+        with self._guard:
+            self._waiting += 1
+        try:
+            self._slots.acquire()
+        finally:
+            with self._guard:
+                self._waiting -= 1
+        try:
+            yield
+        finally:
+            self._slots.release()
+
+    def spare(self, model: ServedModel, prompt: list[int], request: Mapping[str, Any], interrupted: type[Exception]) -> Generation:
+        """Runs the model for something nobody pays for. Raises `interrupted` when a customer has or needs the machine."""
+        if self._running or not self._slots.acquire(blocking=False):
+            raise interrupted
+
+        def give_way(_: str) -> None:
+            if self._waiting:
+                raise interrupted
+
+        try:
+            return model.backend.generate(prompt, max_tokens=request["max_tokens"], temperature=float(request["temperature"]), seed=request["seed"], on_text=give_way)
+        finally:
+            self._slots.release()
+
     def run(self, t: PreparedTurn, on_text: Callable[[str], None] | None = None) -> dict[str, Any]:
         """Runs the model and journals the turn. Returns the completion object including `infer`."""
         work_id = t.work["work_id"]
         try:
-            with self._slots, self.busy:
+            with self._slot(), self.busy:
                 g = t.model.backend.generate(
                     t.prompt, max_tokens=t.max_tokens, temperature=float(t.request["temperature"]), seed=t.request["seed"], tools=t.request.get("tools"), on_text=on_text,
                 )

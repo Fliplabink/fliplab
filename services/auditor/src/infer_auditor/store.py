@@ -39,6 +39,22 @@ class Store:
         self._lock = threading.RLock()
         self._db.executescript(SCHEMA)
 
+    def script(self, sql: str) -> None:
+        with self._lock:
+            self._db.executescript(sql)
+
+    def settle_points(self, day: int, rows: list[tuple], total: int) -> None:
+        """All of a day or nothing."""
+        with self._lock:
+            self._db.execute("BEGIN")
+            try:
+                self._db.executemany("INSERT INTO point_days VALUES (?,?,?,?)", rows)
+                self._db.execute("INSERT INTO point_settled VALUES (?,?)", (day, total))
+                self._db.execute("COMMIT")
+            except BaseException:
+                self._db.execute("ROLLBACK")
+                raise
+
     def run(self, sql: str, *args: Any) -> int:
         with self._lock:
             return self._db.execute(sql, args).rowcount

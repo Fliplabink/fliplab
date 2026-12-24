@@ -13,5 +13,6 @@ export const env = {
   marketplaceUrl: (process.env.NEXT_PUBLIC_MARKETPLACE_URL ?? "").replace(/\/+$/, ""),
   faucetUrl: (process.env.NEXT_PUBLIC_FAUCET_URL ?? "").replace(/\/+$/, ""),
   walletConnectProjectId: process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID ?? "",
+  points: process.env.NEXT_PUBLIC_POINTS === "1",
   demo: process.env.NEXT_PUBLIC_DEMO === "1",
 } as const;

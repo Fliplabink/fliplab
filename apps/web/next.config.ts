@@ -24,6 +24,7 @@ const env = z
     NEXT_PUBLIC_MARKETPLACE_URL: optionalUrl,
     NEXT_PUBLIC_FAUCET_URL: optionalUrl,
     NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID: z.string().optional(),
+    NEXT_PUBLIC_POINTS: z.enum(["", "0", "1"]).optional(),
     NEXT_PUBLIC_DEMO: z.enum(["", "0", "1"]).optional(),
     ALLOW_MISSING_DEPLOYMENT: z.enum(["", "0", "1"]).optional(),
   })
@@ -59,6 +60,7 @@ const publicEnv = {
   NEXT_PUBLIC_MARKETPLACE_URL: env.NEXT_PUBLIC_MARKETPLACE_URL ?? (isLocal ? local(ports.marketplace) : ""),
   NEXT_PUBLIC_FAUCET_URL: env.NEXT_PUBLIC_FAUCET_URL ?? (isLocal ? local(ports.faucet) : ""),
   NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID: env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID ?? "",
+  NEXT_PUBLIC_POINTS: env.NEXT_PUBLIC_POINTS ?? "",
   NEXT_PUBLIC_DEMO: env.NEXT_PUBLIC_DEMO ?? "",
   NEXT_PUBLIC_DEPLOYMENT: deployment,
 };

@@ -235,7 +235,7 @@ def sources() -> dict[str, str]:
     out["sdk-py/src/infer_sdk/abis.json"] = (gpu.ROOT / "packages/sdk-py/src/infer_sdk/abis.json").read_text(encoding="utf-8")
     for name in ("one_miner.py", "miner_panel.py", "tool.py"):
         out[f"one-file/{name}"] = (HERE / name).read_text(encoding="utf-8")
-    return out
+    return dict(sorted(out.items()))  # Windows lists files in another order
 
 
 def notebook(code: str, help_text: str) -> dict:
@@ -279,7 +279,7 @@ def home_sources() -> dict[str, str]:
     out = {k: v for k, v in sources().items() if k not in ("gpu-test/gpu_test.py", "gpu-test/requirements.txt")}
     for name in ("home.py", "requirements-windows.txt", "requirements-macos.txt"):
         out[f"one-file/{name}"] = (HERE / name).read_text(encoding="utf-8")
-    return out
+    return dict(sorted(out.items()))  # Windows lists files in another order
 
 
 def build_home(name: str, symbol: str, server: str, site: str, rpc: str = RPC) -> dict[str, str]:

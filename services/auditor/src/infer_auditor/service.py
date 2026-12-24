@@ -8,6 +8,7 @@ import json
 import logging
 import time
 from contextlib import contextmanager
+from datetime import datetime, timezone
 from typing import Any, Iterator
 
 import httpx
@@ -17,6 +18,7 @@ from infer_miner.chain import Chain, ChainError, Dispute, Event, EventReader, Ti
 
 from .checker import EvidenceMissing, EvidenceUnreachable, Finding, ModelLibrary, ModelNotReady, check_recorded_turn, fetch_evidence, finding
 from .config import Settings
+from .points import Points
 from .sampling import Sample, Work, select
 from .store import Store
 
@@ -54,6 +56,17 @@ class Auditor:
             every(settings.POLL_SECONDS, "sampling", self.sample_now)
         every(settings.POLL_SECONDS, "audits", self.run_audits)
         every(settings.POLL_SECONDS, "disputes", self.run_disputes)
+        self.points = None
+        self.points_ticker = Ticker("infer-points")
+        if settings.POINTS_START:
+            if settings.AUDITOR_RUNTIME != "transformers":
+                raise ValueError("The points programme needs AUDITOR_RUNTIME=transformers, which shows the model's first choice of each token")
+            start = int(datetime.combine(settings.POINTS_START, datetime.min.time(), timezone.utc).timestamp())
+            self.points = Points(start, chain, store, library, settings.start_block)
+            self.points_ticker.every(5, "rounds", self.points.run_rounds)
+            self.points_ticker.every(60, "miners", self.points.scan)  # also after the last day
+            self.points_ticker.every(60, "days", self.points.settle_days)
+            every(settings.POLL_SECONDS, "point checks", self.points.run_checks)
         every(60, "memory", library.release_idle)  # in the thread that uses the models
         self.fetcher = Ticker("infer-models")
         self.fetcher.every(60, "models", library.fetch_expected)

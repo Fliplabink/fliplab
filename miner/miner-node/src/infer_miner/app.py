@@ -25,6 +25,7 @@ from .journal import Journal
 from .limits import RateLimiter
 from .models.registry import builtin_path, describe, load_backend
 from .relay import Relay
+from .tasks import Tasks
 from .worker import Worker
 
 log = logging.getLogger("infer.app")
@@ -57,6 +58,7 @@ def build_app(settings: Settings, *, chain: Chain | None = None, models: list[Se
     journal = journal or Journal(s.DATA_DIR / f"journal-{s.CHAIN_ID}-{chain.address}.sqlite")
     engine = Engine(chain, journal, models or load_models(s), s.EVIDENCE_URL, s.turns_at_once, s.COSIGN_WAIT_SECONDS, http)
     worker = Worker(s, chain, journal, engine)
+    tasks = Tasks(engine) if s.ANSWER_TASKS else None
     relay = Relay(s.RELAY_URL, s.CHAIN_ID, chain.key, s.PORT, s.MAX_BODY_BYTES) if s.RELAY_URL and start_worker else None
 
     @asynccontextmanager
@@ -216,6 +218,15 @@ def build_app(settings: Settings, *, chain: Chain | None = None, models: list[Se
     @app.post("/sessions/{work_id}/turns")
     async def session_turn(work_id: str, request: Request) -> Response:
         return await turn("session", work_id, request)
+
+    @app.post("/tasks")
+    async def task(request: Request) -> dict[str, Any]:
+        if tasks is None:
+            raise ApiError(404, "no_tasks", "This miner answers customers only")
+        body = await body_of(request)
+        if not unknown_limit.allow(request.client.host if request.client else ""):
+            raise ApiError(429, "rate_limited", "Too many requests that are not signed by a known buyer. Try again in a minute")
+        return await run_in_threadpool(tasks.run, body)
 
     @app.post("/channels/{work_id}/state", status_code=204)
     async def channel_state(work_id: str, request: Request) -> Response:

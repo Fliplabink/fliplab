@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from contextlib import asynccontextmanager
 from typing import Any, AsyncIterator
 
@@ -37,8 +38,12 @@ def build_app(s: Settings, *, start: bool = True, **parts: Any) -> FastAPI:
         if start:
             auditor.ticker.start()
             auditor.fetcher.start()
+            if auditor.points:
+                auditor.points_ticker.start()
         yield
         await run_in_threadpool(auditor.ticker.stop)
+        if auditor.points:
+            await run_in_threadpool(auditor.points_ticker.stop)
 
     app = FastAPI(title="infer-auditor", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.auditor = auditor
@@ -49,13 +54,16 @@ def build_app(s: Settings, *, start: bool = True, **parts: Any) -> FastAPI:
     async def _limit(request: Request, call_next) -> Response:
         if request.url.path != "/health" and not limiter.allow(request.client.host if request.client else ""):
             return JSONResponse({"error": {"code": "rate_limited", "message": "Too many requests, try again in a minute"}}, status_code=429)
-        return await call_next(request)
+        response = await call_next(request)
+        if request.url.path.startswith("/points"):
+            response.headers["access-control-allow-origin"] = "*"  # public, and read by the website
+        return response
 
     @app.get("/health")
     def health() -> dict[str, Any]:
         return {
             "ok": True, "service": "auditor", "version": __version__, "epochMode": s.AUDIT_EPOCH_MODE, "rateBps": s.AUDIT_RATE_BPS,
-            "models": auditor.library.hashes, "modelsExpected": auditor.library.expected, "problems": auditor.ticker.public_errors() | auditor.fetcher.public_errors(),
+            "models": auditor.library.hashes, "modelsExpected": auditor.library.expected, "problems": auditor.ticker.public_errors() | auditor.fetcher.public_errors() | auditor.points_ticker.public_errors(),
         }
 
     @app.get("/audits")
@@ -84,5 +92,24 @@ def build_app(s: Settings, *, start: bool = True, **parts: Any) -> FastAPI:
         if stored is None:
             raise HTTPException(404, f"epoch {epoch} is not drawn yet")
         return json.loads(stored)
+
+    if auditor.points:
+        points = auditor.points
+        kept: dict[str, Any] = {"until": 0.0}
+
+        @app.get("/points")
+        def overview() -> dict[str, Any]:
+            if time.monotonic() >= kept["until"]:
+                kept.update(body=points.overview(), until=time.monotonic() + 60)
+            return kept["body"]
+
+        @app.get("/points/tasks")
+        def point_tasks(miner: str | None = Query(None, pattern="^0x[0-9a-fA-F]{40}$"), limit: int = Query(50, ge=1, le=100), before: int | None = Query(None, ge=0)) -> dict[str, Any]:
+            rows = points.tasks(miner and miner.lower(), 2**62 if before is None else before, limit + 1)
+            return {"items": rows[:limit], "nextCursor": str(rows[limit - 1]["n"]) if len(rows) > limit else None}
+
+        @app.get("/points/list")
+        def point_list() -> dict[str, Any]:
+            return points.payout()
 
     return app

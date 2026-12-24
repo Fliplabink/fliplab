@@ -60,6 +60,7 @@ class _Cache:
 class ReferenceBackend(Backend):
     name = "reference"
     tool_calls = False
+    stops = frozenset({END})
 
     def __init__(self, path: Path, dtype=np.float32):
         """`dtype` is float32 in service. Calibration also runs float64 to see how much rounding alone changes."""

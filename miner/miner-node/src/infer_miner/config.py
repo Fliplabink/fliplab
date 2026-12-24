@@ -121,6 +121,8 @@ class Settings(ChainSettings):
     #: Requests per minute and client address whose signature cannot be checked without reading the chain.
     UNKNOWN_REQUESTS_PER_MINUTE: int = Field(default=120, ge=1)
     MAX_BODY_BYTES: int = Field(default=8 * 1024 * 1024, ge=1024)
+    #: Answer signed prompts of the network's auditor while no customer waits. Nothing is paid for them. See tasks.py.
+    ANSWER_TASKS: bool = True
     VLLM_OPTIONS: dict[str, Any] = Field(default_factory=dict)
     VLLM_TOOL_PARSER: str | None = None
     #: Arguments of TransformersBackend, for example {"device": "mps", "max_context": 8192}.

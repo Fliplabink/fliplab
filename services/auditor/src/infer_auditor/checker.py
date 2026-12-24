@@ -168,7 +168,11 @@ def check_recorded_turn(data: bytes, proof: Proof, work_id: str, claimed_model: 
     report, problem = check_record(data, proof, work_id, claimed_model)
     if problem:
         return problem
-    turn = report.bundle["turns"][turn_index]
+    return check_answer(report.bundle["turns"][turn_index], claimed_model, turn_index, library)
+
+
+def check_answer(turn: dict[str, Any], claimed_model: str, turn_index: int, library: ModelLibrary) -> Finding:
+    """Whether the claimed model gave this answer: a dict with request, response, promptTokens and fingerprints."""
     request, response, prompt, tokens = turn["request"], turn["response"], turn["promptTokens"], turn["response"]["tokens"]
 
     known = known_models().get(claimed_model)
@@ -207,5 +211,6 @@ def check_recorded_turn(data: bytes, proof: Proof, work_id: str, claimed_model: 
     if pre.argmax and request["temperature"] == "0":
         # Reported only. Tokens that the claimed model would not have chosen point to generation with another model.
         detail["greedyTokenAgreement"] = f"{sum(a == b for a, b in zip(pre.argmax, tokens))}/{len(tokens)}"
+        detail["lastTokenGreedy"] = pre.argmax[-1] == tokens[-1]
     return finding("pass" if result.ok else outside(result, known.tolerance, runtime), f"Turn {turn_index}: {result.reason}", **detail)
 

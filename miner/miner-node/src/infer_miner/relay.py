@@ -25,7 +25,7 @@ log = logging.getLogger("infer.relay")
 
 ROUTES = {
     "GET": re.compile(r"/(health|info)"),
-    "POST": re.compile(r"/(channels/0x[0-9a-fA-F]{64}/(turns|state|close)|sessions/0x[0-9a-fA-F]{64}/(turns|cosign))"),
+    "POST": re.compile(r"/(channels/0x[0-9a-fA-F]{64}/(turns|state|close)|sessions/0x[0-9a-fA-F]{64}/(turns|cosign)|tasks)"),
 }
 REQUEST, CANCEL, HEAD, DATA, END, FAIL = 1, 2, 3, 4, 5, 6
 KEPT = ("content-type", "cache-control", "retry-after", "x-accel-buffering")
