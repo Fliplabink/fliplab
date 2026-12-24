@@ -40,7 +40,7 @@ DAY = 86400
 DAYS = 30
 ROUNDS = 24
 #: In thousandths of a point. A day never gives out more than the first, a miner never gets more than the second.
-DAILY, PER_MINER = 100_000_000, 5_000_000
+DAILY, PER_MINER = 1_000_000_000, 50_000_000
 #: Seconds a miner has for one reply.
 REPLY_SECONDS = 120
 MAX_REPLY = 1024 * 1024

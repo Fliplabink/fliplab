@@ -22,12 +22,20 @@ class Settings(ChainSettings):
     MAX_EVIDENCE_BYTES: int = Field(default=64 * 1024 * 1024, ge=1024)
     #: First day (UTC, 2027-01-31) of the points programme in points.py. Without it there is no programme.
     POINTS_START: date | None = None
+    #: Contract (EarlyMinerToken.sol) that gets the shares of each finished day. Without it they stay in this server's list.
+    TEST_TOKEN_ADDRESS: str | None = Field(default=None, pattern=r"^0x[0-9a-fA-F]{40}$")
     #: Per client address, without /health.
     RATE_LIMIT_PER_MIN: int = Field(default=120, ge=1)
     PORT: int = Field(default=8080, ge=0, le=65535)
     DATA_DIR: Path = Path("./data")
 
     _key = field_validator("AUDITOR_KEY")(check_private_key)
+
+    @model_validator(mode="after")
+    def _token_needs_programme(self):
+        if self.TEST_TOKEN_ADDRESS and not self.POINTS_START:
+            raise ValueError("TEST_TOKEN_ADDRESS needs POINTS_START")
+        return self
 
     @model_validator(mode="after")
     def _fetched_to(self):

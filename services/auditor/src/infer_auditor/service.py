@@ -18,6 +18,7 @@ from infer_miner.chain import Chain, ChainError, Dispute, Event, EventReader, Ti
 
 from .checker import EvidenceMissing, EvidenceUnreachable, Finding, ModelLibrary, ModelNotReady, check_recorded_turn, fetch_evidence, finding
 from .config import Settings
+from .minting import Minting
 from .points import Points
 from .sampling import Sample, Work, select
 from .store import Store
@@ -66,6 +67,8 @@ class Auditor:
             self.points_ticker.every(5, "rounds", self.points.run_rounds)
             self.points_ticker.every(60, "miners", self.points.scan)  # also after the last day
             self.points_ticker.every(60, "days", self.points.settle_days)
+            if settings.TEST_TOKEN_ADDRESS:
+                self.points_ticker.every(60, "minting", Minting(settings.TEST_TOKEN_ADDRESS, chain, self.points).run)
             every(settings.POLL_SECONDS, "point checks", self.points.run_checks)
         every(60, "memory", library.release_idle)  # in the thread that uses the models
         self.fetcher = Ticker("infer-models")

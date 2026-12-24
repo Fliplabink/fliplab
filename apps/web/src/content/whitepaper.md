@@ -1,6 +1,6 @@
 # {{own}}: a network for AI compute that can be checked
 
-Version 1.5, 24 December 2026
+Version 1.6, 24 December 2026
 
 > The network described here has not started, and nobody outside the project has audited its software.
 
@@ -76,9 +76,9 @@ The rate is written into the vault contract and nobody can change it. It applies
 | 25,000 | 2,500 |
 | 1,000,000 | 100,000 |
 
-The total shrinks by the same factor, from 1,000,000,000 to 100,000,000. Your part of the total supply is therefore the same on the first day. The exchange itself creates no value and takes none away.
+The total shrinks by the same factor, from 1,000,000,000 to 100,000,000. Without the coins of early miners, described below, your part of the total supply would therefore be the same on the first day. The exchange itself creates no value and takes none away.
 
-At the start, every coin has ten tokens behind it. Coins whose tokens have not been exchanged yet sit in a contract on {{own}} and leave it only when tokens are locked. The project gives itself no coins, and there is no sale and no allocation for a team or investors. There is one group that receives coins without exchanging tokens: early miners, up to 3,000,000 coins, as section 7 describes. These coins are created in addition to the 100,000,000, so there can be up to 103,000,000 at the start. That is 3% more, and everyone else's part shrinks by up to 2.9%. If the project holds tokens, it bought them or was given them, and it exchanges them like everyone else.
+At the start, every coin has ten tokens behind it. Coins whose tokens have not been exchanged yet sit in a contract on {{own}} and leave it only when tokens are locked. The project gives itself no coins, and there is no sale and no allocation for a team or investors. There is one group that receives coins without exchanging tokens: early miners, up to 30,000,000 coins, as section 7 describes. These coins are created in addition to the 100,000,000, so there can be up to 130,000,000 at the start. That is 30% more, and everyone else's part shrinks by up to 23%. These coins have no tokens behind them, so not everyone could go back over the bridge at the same time. If the project holds tokens, it bought them or was given them, and it exchanges them like everyone else.
 
 ### New coins
 
@@ -93,7 +93,7 @@ At the start, every coin has ten tokens behind it. Coins whose tokens have not b
 | 9 and 10 | 625 | 456,250 |
 | After that | 312.5 | 114,062.5 in each year, without an end |
 
-After ten years there would be about 114.1 million coins. This is dilution: someone who holds coins and receives no rewards owns a shrinking part of the total, about 3.5% less after the first year.
+After ten years there would be about 114.1 million coins, and up to 144.1 million with the coins of early miners. This is dilution: someone who holds coins and receives no rewards owns a shrinking part of the total, about 3.5% less after the first year. The coins of early miners come on top of that.
 
 New coins have no tokens behind them. The bridge lets out no more than came in, so if many people want to leave at once, some may have to wait until others come in.
 
@@ -142,7 +142,7 @@ The bridge has two ends: a vault on Robinhood Chain that holds tokens, and a gat
 Moving is a choice. The contracts on Robinhood Chain have no end date, and work accepted there is settled there.
 
 - **Holders** lock tokens on the bridge page and receive coins at the same address.
-- **Miners** finish open work, ask to unstake, wait 10 days, withdraw, exchange, and register again. The stake is a tenth of the number, so it is the same part of the supply.
+- **Miners** finish open work, ask to unstake, wait 10 days, withdraw, exchange, and register again. The stake is a tenth of the number, the same rate as for the exchange.
 - **Rewards** start with the first block of {{own}}. Paid work on Robinhood Chain earns what the customer paid and nothing more. Miners can also mine {{early}} before the start, under the rules below.
 - **Tokens that stay** on Robinhood Chain remain ordinary tokens. They can be exchanged later at the same rate, as long as the bridge runs.
 
@@ -159,7 +159,7 @@ A market without miners finds no customers, and miners without customers do not 
 3. Our server repeats the work of every reply and compares the fingerprints, as in an audit.
 4. A reply that passes counts. One that is late, missing or unclear does not. A reply that another model made costs the {{early}} of the whole day.
 
-**How many.** At most 100,000 {{early}} a day for all miners together, and at most 5,000 a day for one. Each day's {{early}} is divided by the number of passed checks. With fewer than 20 miners a part of the 100,000 is not given out, and it is not made up for later. After 30 days there can be no more than 3,000,000.
+**How many.** At most 1,000,000 {{early}} a day for all miners together, and at most 50,000 a day for one. Each day's {{early}} is divided by the number of passed checks. With fewer than 20 miners a part of the 1,000,000 is not given out, and it is not made up for later. After 30 days there can be no more than 30,000,000, and one miner can have no more than 1,500,000.
 
 **What the questions are for.** They are arithmetic, logic, short programs and long tables, with answers we know. They show how often each model is right and how fast miners really are, and we publish both. They are not work for customers, and no customer pays for them.
 

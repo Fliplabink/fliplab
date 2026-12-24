@@ -67,11 +67,11 @@ def test_a_day(net, monkeypatch):
     assert not points.store.rows("SELECT * FROM point_rounds")
     play(points, clock)
     o = points.overview()
-    assert o["miners"] == [{"miner": MINER, "points": "5000", "passed": 4}] and o["given"] == "5000" and not o["final"]
+    assert o["miners"] == [{"miner": MINER, "points": "50000", "passed": 4}] and o["given"] == "50000" and not o["final"]
     assert o["models"][0]["answers"] == 4
     tasks = points.tasks(MINER, 2**62, 10)
     assert [t["outcome"] for t in tasks] == ["pass"] * 4 and len({t["id"] for t in tasks}) == 4
-    assert points.payout() == {"chainId": 31337, "start": START, "final": False, "total": str(5000 * E18), "balances": [{"address": Account.from_key(MINER_KEY).address, "amount": str(5000 * E18)}]}
+    assert points.payout() == {"chainId": 31337, "start": START, "final": False, "total": str(50000 * E18), "balances": [{"address": Account.from_key(MINER_KEY).address, "amount": str(50000 * E18)}]}
     # A miner that loses its stake for cheating loses its points too.
     points._on_event(SimpleNamespace(name="MinerEjected", args={"miner": MINER}))
     assert points.totals() == [] and points.payout()["total"] == "0" and points._registered() == []
@@ -149,7 +149,7 @@ def test_shares_never_exceed_the_limits():
     for n in (1, 7, 19, 20, 21, 333, 5000):
         s = share_out({str(i): 1 + i % 24 for i in range(n)}, 24)
         assert sum(s.values()) <= DAILY and max(s.values()) <= PER_MINER
-    assert pt.DAYS * DAILY == 3_000_000_000
+    assert pt.DAYS * DAILY == 30_000_000_000
     assert [text(x) for x in (0, 500_000, 1_500, 20_833, 7)] == ["0", "500", "1.5", "20.833", "0.007"]
 
 
@@ -210,7 +210,7 @@ def test_http(tmp_path, library):
     assert [off.get(x).status_code for x in ("/points", "/points/list", "/points/tasks")] == [404] * 3
     app = build_app(load_settings({**env, "POINTS_START": "2027-01-15"}), start=False, chain=Quiet(), library=library)
     on = TestClient(app)
-    assert on.get("/points").json()["start"] == 1799971200 and on.get("/points").json()["mostPerMinerAndDay"] == "5000"
+    assert on.get("/points").json()["start"] == 1799971200 and on.get("/points").json()["mostPerMinerAndDay"] == "50000"
     assert on.get("/points/list").json()["balances"] == [] and on.get("/points/tasks").json() == {"items": [], "nextCursor": None}
     assert on.get("/points/tasks", params={"miner": "x"}).status_code == 422
     assert json.dumps(on.get("/points").json()).count(nf.OTHER_KEY[2:]) == 0

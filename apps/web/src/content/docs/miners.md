@@ -153,7 +153,7 @@ Demo miners run a small model on a CPU so that people can try the flow. They are
 1. Finish open work, request the unstake here and wait {{time:miner.unstakeDelay}}.
 2. Withdraw your stake and your released earnings.
 3. Exchange them on the [bridge](/bridge). Ten tokens become one coin.
-4. Register on {{own}} again. The stake there is a tenth of the number of tokens, so it is the same part of the supply.
+4. Register on {{own}} again. The stake there is a tenth of the number of tokens, the same rate as for the exchange.
 
 The contracts here have no end date. Work you accepted before the move is still settled here.
 {{/rh}}
