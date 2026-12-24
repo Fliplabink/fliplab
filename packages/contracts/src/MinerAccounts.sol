@@ -101,6 +101,24 @@ contract MinerAccount is IERC1271, ReentrancyGuardTransient {
         registry.requestUnstake();
     }
 
+    /// @notice Stops new work and, if no job is in its challenge window and no dispute is open, pays the stake and everything else
+    /// to the owner at once. Otherwise it only stops new work: call it again, or `withdraw`, when that is over.
+    /// @param giveBack Open channels to give back to their buyers, with all the money in them. Anyone can open a channel with a
+    /// miner, and an open one keeps the stake here. Channels that are not open, or have an amount posted, are left alone.
+    function leave(bytes32[] calldata giveBack) external onlyOwner nonReentrant {
+        if (registry.stateOf(address(this)) == MinerState.Active) registry.requestUnstake();
+        for (uint256 i; i < giveBack.length; ++i) {
+            (,, address miner,,,, ChannelStatus status,, uint256 earned,) = channel.channelOf(giveBack[i]);
+            if (miner == address(this) && status == ChannelStatus.Open && earned == 0) channel.releaseByMiner(giveBack[i]);
+        }
+        if (registry.stateOf(address(this)) == MinerState.Unstaking) {
+            if (registry.activeWorkOf(address(this)) != 0 || registry.isFrozen(address(this)) || registry.isSuspended(address(this))) return;
+            registry.withdrawStake();
+        }
+        stakeWaiting = false;
+        _payOwner();
+    }
+
     /// @notice After the waiting time: stake and everything else to the owner. Before a registration: the tokens that wait here.
     function withdraw() external onlyOwner nonReentrant {
         stakeWaiting = false;

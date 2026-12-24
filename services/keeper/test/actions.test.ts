@@ -46,11 +46,11 @@ describe("collectActions", () => {
     const ends = c.time - 12 + 3600;
     openChannel(c, id(3), agent, miner);
     settleChannel(c, id(3), agent, miner);
-    const window = c.time + 7 * DAY;
+    const window = c.time + params.dispute.challengeWindow;
     await index();
     expect(await due(ends)).toEqual([]);
     expect(await due(ends + 1)).toEqual([`ComputeChannel.finalizeClose:${id(2)}`]);
-    expect(await due(expiry + params.channel.challengePeriod + 1)).toEqual([`ComputeChannel.expire:${id(1)}`, `ComputeChannel.finalizeClose:${id(2)}`]);
+    expect((await due(expiry + params.channel.challengePeriod + 1)).filter((k) => k.startsWith("ComputeChannel"))).toEqual([`ComputeChannel.expire:${id(1)}`, `ComputeChannel.finalizeClose:${id(2)}`]);
     expect((await due(window)).filter((k) => k.startsWith("Earnings"))).toEqual([]);
     expect((await due(window + 1)).filter((k) => k.startsWith("Earnings"))).toEqual([`EarningsVault.releaseExposure:${id(3)}`]);
     expect((await due(window + 1, true)).filter((k) => k.startsWith("Earnings"))).toEqual([`EarningsVault.withdraw:${id(3)}`]);
@@ -100,7 +100,7 @@ describe("loadEpochInput", () => {
     c.emit("VerifierRegistry", "VerifierRegistered", { verifier: acct(5), signingKey: acct(6), stake: 9n });
     openChannel(c, id(1), agent, miner);
     settleChannel(c, id(1), agent, miner);
-    const deadline = c.time + 7 * DAY;
+    const deadline = c.time + params.dispute.challengeWindow;
     await index();
     const startTime = deadline - 7 * DAY - 100;
     const o = { deployment, startTime, neutralFunders: [], log: silentLogger };

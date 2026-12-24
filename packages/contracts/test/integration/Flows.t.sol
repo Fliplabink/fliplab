@@ -23,7 +23,7 @@ contract FlowsTest is Fixture {
         assertEq(a, agent);
         assertEq(gross, FEE);
         assertEq(held, 850e18);
-        assertEq(releasableAt, vm.getBlockTimestamp() + 7 days);
+        assertEq(releasableAt, vm.getBlockTimestamp() + 3 days);
         // Nobody verifies yet, so the 14% network share joins the 1% audit share.
         assertEq(token.balanceOf(address(auditPool)), 150e18);
         assertEq(token.balanceOf(address(earnings)), 850e18);
@@ -236,14 +236,14 @@ contract FlowsTest is Fixture {
         assertEq(token.balanceOf(address(auditPool)) - before, 100e18);
         assertFalse(miners.isFrozen(miner));
         assertEq(miners.stakeOf(miner), STAKE);
-        vm.warp(vm.getBlockTimestamp() + 7 days);
+        vm.warp(vm.getBlockTimestamp() + 3 days);
         earnings.withdraw(w.id);
     }
 
     function test_SpamCostsABondEachTime() public {
         Work memory w = _settled(agent, miner, FEE, 1);
         uint256 before = token.balanceOf(stranger);
-        for (uint256 i; i < 3; ++i) {
+        for (uint256 i; i < 2; ++i) {
             vm.prank(stranger);
             bytes32 id = disputes.openDispute(w.id, 0, Claim.WrongModel, 100e18);
             _respond(id, w, 0);
@@ -251,7 +251,29 @@ contract FlowsTest is Fixture {
             vm.warp(vm.getBlockTimestamp() + 48 hours);
             disputes.execute(id);
         }
-        assertEq(before - token.balanceOf(stranger), 300e18);
+        assertEq(before - token.balanceOf(stranger), 200e18);
+        // Each one took two days, so no third one fits into the window.
+        vm.prank(stranger);
+        vm.expectRevert(DisputeManager.ChallengeWindowOver.selector);
+        disputes.openDispute(w.id, 0, Claim.WrongModel, 100e18);
+    }
+
+    function test_SpamCannotKeepTheBuyerOut() public {
+        Work memory w = _settled(agent, miner, FEE, 1);
+        for (uint256 i; i < 2; ++i) {
+            vm.prank(stranger);
+            bytes32 spam = disputes.openDispute(w.id, 0, Claim.WrongModel, 100e18);
+            _respond(spam, w, 0);
+            _resolve(spam, Verdict.Frivolous);
+            if (i == 0) {
+                vm.warp(vm.getBlockTimestamp() + 48 hours);
+                disputes.execute(spam);
+            }
+        }
+        vm.warp(proofs.challengeDeadlineOf(w.id)); // the last second, while the second one still runs
+        vm.prank(agent);
+        bytes32 id = disputes.openDispute(w.id, 0, Claim.WrongModel, 0);
+        assertEq(disputes.activeDisputeOf(w.id), id);
     }
 
     function test_DisputeSettlesASubmittedSessionFirst() public {
@@ -272,7 +294,7 @@ contract FlowsTest is Fixture {
         Work memory w = _settled(agent, miner, FEE, 1);
         vm.prank(miner);
         miners.requestUnstake();
-        vm.warp(vm.getBlockTimestamp() + 7 days);
+        vm.warp(vm.getBlockTimestamp() + 3 days);
         vm.prank(agent);
         bytes32 id = disputes.openDispute(w.id, 0, Claim.WrongModel, 0);
         _respond(id, w, 0);
@@ -579,7 +601,7 @@ contract FlowsTest is Fixture {
         vm.expectRevert();
         sessions.postRequest(_request(agent, FEE));
         assertEq(_systemBalance(), held);
-        vm.warp(1 + vm.getBlockTimestamp() + 7 days);
+        vm.warp(1 + vm.getBlockTimestamp() + 3 days);
         earnings.withdraw(w.id);
         vm.prank(agent);
         staking.requestUnstake(1_000e18);

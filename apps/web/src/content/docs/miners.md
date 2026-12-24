@@ -44,7 +44,7 @@ The test answers a few prompts and then repeats the work on the processor, as ou
 
 **4. Leave the window open and the computer on.** A closed laptop sleeps, and an update can restart Windows at night. The miner does not start again by itself after a restart: double-click **Start**. A miner that is away for hours while it has open work can lose stake, see [below](#how-you-can-lose-stake).
 
-{{#keyonly}}To stop for good, double-click **Leave** and keep the computer on until the page says you can switch the miner off.{{/keyonly}}{{#accounts}}To stop for good, start unstaking on the [miner page](/miner) with your main wallet, and keep the computer on until its page says you can switch the miner off.{{/accounts}}
+{{#keyonly}}To stop for good, double-click **Leave** and keep the computer on until the page says you can switch the miner off.{{/keyonly}}{{#accounts}}To stop for good, choose to leave on the [miner page](/miner) with your main wallet, and keep the computer on until its page says you can switch the miner off.{{/accounts}}
 
 - It answers one customer at a time and reads up to 8,192 tokens. A rented card with the notebook below serves up to 16 at once.
 - **This way is new, and nobody has staked with it yet.** On small test machines the installation works on Windows and Mac, and the results of a Windows processor and of an Apple chip on macOS 15 passed the check. Those machines were too slow to mine. On a virtual Mac with macOS 26 the Apple chip gave wrong results, and the test refused it. An NVIDIA card under Windows has not been tried.
@@ -69,7 +69,7 @@ You do not need your own graphics card: you can rent one by the hour, and a phon
 {{/accounts}}
 6. Within a few minutes it says **LIVE**. You can lock your phone. The rented machine has to stay on.
 
-To see how it is, run the notebook again. {{#keyonly}}To stop, open the file whose name ends in **LEAVE** and run that.{{/keyonly}}{{#accounts}}To stop, start unstaking on the [miner page](/miner) with your main wallet.{{/accounts}} Do not end the rental before the page says so, or you can lose your stake. The stake is free {{time:miner.unstakeDelay}} after you ask for it.
+To see how it is, run the notebook again. {{#keyonly}}To stop, open the file whose name ends in **LEAVE** and run that.{{/keyonly}}{{#accounts}}To stop, choose to leave on the [miner page](/miner) with your main wallet.{{/accounts}} Do not end the rental before the page says so, or you can lose your stake. If there is no paid job from the last {{time:dispute.challengeWindow}}, no unfinished work and no open dispute, the stake is free at once. Otherwise it is free as soon as that is over.
 
 - The smallest stake is {{tokens:miner.minMinerStake}}. The page shows the exact amount to send.
 - The owner of the rented machine could read what is on it, also the {{#keyonly}}key. Use this wallet for the miner only.{{/keyonly}}{{#accounts}}mining key. That key cannot take your stake, but see what it [can do](#your-wallet-and-the-mining-key).{{/accounts}}
@@ -110,7 +110,7 @@ Your stake sits in a small contract, your **miner account**. It pays out to your
 
 These are token amounts, so what they are worth moves with the price. The value on-chain is the one that counts. You buy the tokens yourself: the project has none to hand out.
 
-Open work is limited to {{pct:miner.maxOpenExposureBps}} of your stake at any time, counted by what buyers paid. Work stays open until its challenge window ends, so your stake limits how much you can serve per week.
+Open work is limited to {{pct:miner.maxOpenExposureBps}} of your stake at any time, counted by what buyers paid. Work stays open until its challenge window ends, so your stake limits how much you can serve in {{time:dispute.challengeWindow}}.
 
 ## Set up your own server
 
@@ -170,7 +170,23 @@ For 30 days from 24 December 2026, every registered miner with its full stake ge
 
 ## Leaving
 
-Request the unstake on the console. You take no new work from then on. After {{time:miner.unstakeDelay}}, and once no work or dispute is open, you can withdraw.
+Your stake comes back at once if there is no paid job from the last {{time:dispute.challengeWindow}}, no unfinished work and no open dispute. Otherwise it comes back as soon as that is over. From the moment you ask, the miner gets no new work.
+
+{{#accounts}}
+- **Stake from your main wallet:** choose **Leave and take the stake back** on the [miner page](/miner). If nothing is open, the stake arrives in the same transaction. If something is open, the miner page shows it, and you withdraw there afterwards.
+- **Stake of the mining key itself:** choose **Leave the network** on the same page, then **Withdraw stake**.
+{{/accounts}}
+{{#keyonly}}
+Choose **Leave the network** on the [miner page](/miner), then **Withdraw stake**.
+{{/keyonly}}
+
+An open channel counts as unfinished work, even an unused one, and can stay open for up to {{time:channel.maxDuration}}. The miner program gives unused ones back by itself once you leave.{{#accounts}} With a miner account you can also choose **Give open channels back** on the miner page: customers then get all the money in them back, and you lose the pay for work in them.{{/accounts}}
+
+Keep the miner running until the stake is back: it can still be asked about its last jobs. Pay for a job is held for {{time:dispute.challengeWindow}} in any case.
+{{#rh}}
+
+A miner that asks to unstake gets no {{early}} for that whole day (UTC). Without this rule one stake could move from address to address and earn the daily limit several times.
+{{/rh}}
 
 ## Demo miners
 
@@ -181,7 +197,7 @@ Demo miners run a small model on a CPU so that people can try the flow. They are
 
 {{own}} will be a separate network with its own contracts. Nothing moves by itself. To mine there:
 
-1. Finish open work, request the unstake here and wait {{time:miner.unstakeDelay}}.
+1. Finish open work, then leave here. See [Leaving](#leaving).
 2. Withdraw your stake and your released earnings.
 3. Exchange them on the [bridge](/bridge). Ten tokens become one coin.
 4. Register on {{own}} again. The stake there is a tenth of the number of tokens, the same rate as for the exchange.

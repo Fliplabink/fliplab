@@ -14,7 +14,7 @@ export const params = {
     minMinerStake: 10_000n * E18,
     capacityBondPerGn: 1n * E18,
     maxOpenExposureBps: 5000,
-    unstakeDelay: 10 * DAY, // must be >= challengeWindow + appealWindow
+    unstakeDelay: 0, // no wait of its own: the stake stays until every job is past its challenge window and no dispute is open
     livenessSlashBps: 100,
     maxEndpointBytes: 200,
   },
@@ -24,7 +24,7 @@ export const params = {
   channel: { challengePeriod: 24 * HOUR, maxDuration: 30 * DAY },
   split: { minerBps: 8500, auditBps: 100, networkBps: 1400 },
   dispute: {
-    challengeWindow: 7 * DAY,
+    challengeWindow: 3 * DAY,
     responseDeadline: 2 * HOUR,
     evidenceDeadline: 2 * HOUR,
     appealWindow: 48 * HOUR,

@@ -1253,6 +1253,7 @@ export const accountAbis = {
     {"type":"function","name":"factory","inputs":[],"outputs":[{"name":"","type":"address"}],"stateMutability":"view"},
     {"type":"function","name":"init","inputs":[{"name":"owner_","type":"address"},{"name":"operator_","type":"address"}],"outputs":[],"stateMutability":"nonpayable"},
     {"type":"function","name":"isValidSignature","inputs":[{"name":"hash","type":"bytes32"},{"name":"signature","type":"bytes"}],"outputs":[{"name":"","type":"bytes4"}],"stateMutability":"view"},
+    {"type":"function","name":"leave","inputs":[{"name":"giveBack","type":"bytes32[]"}],"outputs":[],"stateMutability":"nonpayable"},
     {"type":"function","name":"operator","inputs":[],"outputs":[{"name":"","type":"address"}],"stateMutability":"view"},
     {"type":"function","name":"owner","inputs":[],"outputs":[{"name":"","type":"address"}],"stateMutability":"view"},
     {"type":"function","name":"payOut","inputs":[],"outputs":[],"stateMutability":"nonpayable"},

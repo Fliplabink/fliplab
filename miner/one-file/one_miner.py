@@ -530,6 +530,8 @@ class Miner(runner.Test):
             self.halt()
             self.show("ejected")
             return 600
+        if f["state"] == "None" and not f["stakeWaiting"]:
+            self.halt()  # with nothing open the owner leaves in one step, while the miner still runs
         if f["state"] == "None" and not self.running():
             if not f["stakeWaiting"]:
                 self.show("left")  # the owner has taken the stake out. After staking again it goes on
@@ -627,7 +629,7 @@ def status(folder):
         s.update(tone="wait", title="Your turn: authorize the new mining key" if state.get("newKey") else "Your turn: stake from your main wallet", link="%s?key=%s" % (page, state["address"]))
         s["lines"] = [
             "Your main wallet: %s" % owner, "Address of the mining key: %s. Check that the website shows the same one." % state["address"],
-            "The stake is at least %s %s, and stays in the name of your main wallet. You get it back when you leave, after a waiting time of 10 days. A miner that cheats loses all of it." % (amount(facts["needStake"], 2), symbol),
+            "The stake is at least %s %s, and stays in the name of your main wallet. You get it back when you leave: at once if there is no paid job from the last 3 days, no unfinished work and no open dispute, otherwise as soon as that is over. A miner that cheats loses all of it." % (amount(facts["needStake"], 2), symbol),
             "Never type the main wallet's private key or recovery words anywhere. Your wallet app confirms everything.",
             "The mining key on this machine cannot take the stake. Somebody who steals it could still do false work, which can cost the stake. Then replace it on the same page.",
             "It goes on by itself within a minute after you have staked. To give a miner that you already have this new key, use the same page: its stake stays where it is.",
@@ -641,7 +643,7 @@ def status(folder):
             s["send"].append("%s %s" % (amount(need - have, 2), symbol))
         if eth < ETH_LEAST:
             s["send"].append("%s ETH" % amount(ETH_ASK - eth))
-        s["lines"] = ["Both on Robinhood Chain. It goes on by itself within a minute after they arrive.", "The %s is your stake. You get it back when you leave, after a waiting time of 10 days. A miner that cheats loses all of it." % symbol]
+        s["lines"] = ["Both on Robinhood Chain. It goes on by itself within a minute after they arrive.", "The %s is your stake. You get it back when you leave: at once if there is no paid job from the last 3 days, no unfinished work and no open dispute, otherwise as soon as that is over. A miner that cheats loses all of it." % symbol]
     elif phase == "starting":
         s["title"] = {"again": "Starting again in a moment", "connecting": "Almost ready: connecting"}.get(state.get("note"), "Starting the miner")
         s["lines"] = ["This takes 2 to 4 minutes."] + (["Last problem: " + state["lastError"]] if state.get("lastError") else [])
@@ -654,17 +656,18 @@ def status(folder):
             s.update(address=state["address"], send=["%s ETH" % amount(ETH_ASK)])
             s["lines"].append("The miner is running out of ETH for fees. Please send a little more on Robinhood Chain.")
         s["lines"] += ["Problem right now: " + p for p in state.get("problems", [])]
-        s["lines"].append("Pay for a job arrives about a week after the job ends. " + (STAY_ON if home else "Keep the machine rented: without it the miner earns nothing, and customers it has accepted are let down."))
+        s["lines"].append("Pay for a job arrives about 3 days after the job ends. " + (STAY_ON if home else "Keep the machine rented: without it the miner earns nothing, and customers it has accepted are let down."))
     elif phase in ("leaving", "left"):
-        date = time.strftime("%d %B %Y, %H:%M UTC", time.gmtime(facts.get("withdrawableAt", 0)))
+        at = facts.get("withdrawableAt", 0)
+        free = "Your stake is free now" if at <= facts.get("now", 0) else "Your stake is free on " + time.strftime("%d %B %Y, %H:%M UTC", time.gmtime(at))
         if phase == "left" and owner:
             s.update(tone="good", title="The miner has left" if state.get("registered") else "The stake is back in your main wallet", lines=["Your main wallet is %s." % owner, "You can delete the miner's folder now." if home else "You can destroy this machine now.", "To mine again instead, leave this on, open %s with your main wallet and stake again. It then goes on by itself." % page])
         elif phase == "left":
             s.update(tone="good", title="The miner has left", lines=["Everything is in the miner's wallet: %s %s and %s ETH." % (amount(facts.get("tokens", 0), 2), symbol, amount(facts.get("eth", 0))), "Import the key from your key file into your wallet app to use it. " + ("Then you can delete the miner's folder, but keep the key file." if home else "Then you can destroy this machine.")])
         elif state.get("note") == "free":
-            s.update(tone="good", title="You can switch the miner off now" if home else "You can destroy this machine now", lines=["All jobs are finished.", "Your stake is free on %s. Then open %s with your main wallet and take it out." % (date, page)] if owner else ["All jobs are finished and paid.", "Your stake is free on %s. Import the key from your key file into your wallet app, open %s/miner and take it out there." % (date, site)])
+            s.update(tone="good", title="You can switch the miner off now" if home else "You can destroy this machine now", lines=["All jobs are finished.", "%s. Open %s with your main wallet and take it out." % (free, page)] if owner else ["All jobs are finished and paid.", "%s. Import the key from your key file into your wallet app, open %s/miner and take it out there." % (free, site)])
         else:
-            s.update(tone="wait", title="Leaving: keep this computer on" if home else "Leaving: keep this machine rented", lines=["It takes no new customers. %d finished jobs are still being settled, which takes about a week." % facts.get("openWork", 0), "If you %s before that," % ("switch the miner off" if home else "destroy the machine") + " you can lose this pay and even the stake.", "Your stake is free on %s." % date])
+            s.update(tone="wait", title="Leaving: keep this computer on" if home else "Leaving: keep this machine rented", lines=["It takes no new customers. %d finished jobs are still being settled, which takes about 3 days." % facts.get("openWork", 0), "If you %s before that," % ("switch the miner off" if home else "destroy the machine") + " you can lose this pay and even the stake.", "Your stake is free as soon as they are settled and no dispute is open."])
     elif phase == "ejected":
         s.update(tone="bad", title="This miner was removed from the marketplace", lines=["A check found wrong work, and the stake is gone. Please send us a screenshot."])
     if owner and phase in ("live", "starting") and (folder / "leave").exists():

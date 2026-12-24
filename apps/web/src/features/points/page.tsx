@@ -36,7 +36,7 @@ export function PointsPage() {
                   ["Limits for each day", `${amount(o.pointsPerDay)} in total, ${amount(o.mostPerMinerAndDay)} for each miner`],
                 ] as const).map(([name, value]) => <div key={name}><dt className="text-sm text-muted">{name}</dt><dd className="mt-1 tnum">{value}</dd></div>)}
               </dl>
-              <p className="mt-5 text-sm text-muted">One {t} is meant to become one coin in the first block of our own network. That network does not exist yet and has no date. If it never starts, {t} is worth nothing. {o.token ? <>Our server decides who earned what. After each day it puts the {t} into the contract <AddressLink address={o.token} />, which holds it to the limits above.</> : "Our server keeps the balances for now. There is no token contract yet."}</p>
+              <p className="mt-5 text-sm text-muted">One {t} is meant to become one coin in the first block of our own network. That network does not exist yet and has no date. If it never starts, {t} is worth nothing. A miner that asks for its stake back gets no {t} for that whole day (UTC). {o.token ? <>Our server decides who earned what. After each day it puts the {t} into the contract <AddressLink address={o.token} />, which holds it to the limits above.</> : "Our server keeps the balances for now. There is no token contract yet."}</p>
             </Panel>
             <Panel flush>
               {o.miners.length ? (

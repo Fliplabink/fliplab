@@ -34,6 +34,8 @@ CREATE TABLE IF NOT EXISTS redemptions (
   redemption_id TEXT PRIMARY KEY, reservation_id TEXT NOT NULL, holder TEXT NOT NULL, model_hash TEXT NOT NULL, commitment TEXT NOT NULL,
   flops TEXT NOT NULL, redeemed_at INTEGER NOT NULL, deliver_by INTEGER NOT NULL, status TEXT NOT NULL, session_id TEXT
 );
+-- Channels that somebody opened with this miner and that may still be unused.
+CREATE TABLE IF NOT EXISTS opened_channels (work_id TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL);
 """
 
@@ -125,6 +127,17 @@ class Journal:
     def track_dispute(self, dispute_id: str, work_id: str) -> None:
         with self.transaction() as db:
             db.execute("INSERT OR IGNORE INTO disputes VALUES (?,?,'open',NULL)", (dispute_id, work_id))
+
+    def track_channel(self, work_id: str) -> None:
+        with self.transaction() as db:
+            db.execute("INSERT OR IGNORE INTO opened_channels VALUES (?)", (work_id,))
+
+    def opened_channels(self) -> list[str]:
+        return [r["work_id"] for r in self._rows("SELECT work_id FROM opened_channels")]
+
+    def drop_channel(self, work_id: str) -> None:
+        with self.transaction() as db:
+            db.execute("DELETE FROM opened_channels WHERE work_id=?", (work_id,))
 
     def open_disputes(self) -> list[dict[str, Any]]:
         return self._rows("SELECT * FROM disputes WHERE status='open'")

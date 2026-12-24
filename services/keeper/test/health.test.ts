@@ -1,3 +1,4 @@
+import { params } from "@infer/config";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { Indexer, contractAbis, openIndexDb, schema as t, silentLogger, type ChainClient, type DbHandle } from "@infer/indexer";
@@ -17,6 +18,8 @@ let h: DbHandle;
 beforeEach(async () => { h = await openIndexDb("pglite://memory"); });
 afterEach(() => h.close());
 
+/** Work counts in the epoch in which its challenge window ends. */
+const EPOCH = params.dispute.challengeWindow / DAY;
 /** Three works between accounts that all got their first tokens from one address. */
 async function shopEpoch() {
   const c = new FakeChain();
@@ -28,7 +31,7 @@ async function shopEpoch() {
     openChannel(c, id(i), agents[a]!, miners[m]!);
     settleChannel(c, id(i), agents[a]!, miners[m]!);
   }
-  c.mine([], 8 * DAY);
+  c.mine([], (EPOCH + 1) * DAY);
   const ix = new Indexer({ db: h.db, client: c.client, deployment, abis: contractAbis, confirmDepth: 0 });
   await ix.init();
   await ix.tick();
@@ -36,7 +39,7 @@ async function shopEpoch() {
 }
 const runner = (chainId: number, startTime: number, neutralFunders: `0x${string}`[], o: { reserve?: bigint; releaseWhenEmpty?: boolean; sent?: string[] } = {}) => {
   const client = {
-    readContract: async ({ functionName }: { functionName: string }) => ({ startTime: BigInt(startTime), currentEpoch: 8n, epochBudget: 1000n * E18, reserveBalance: o.reserve ?? 0n })[functionName],
+    readContract: async ({ functionName }: { functionName: string }) => ({ startTime: BigInt(startTime), currentEpoch: BigInt(EPOCH + 1), epochBudget: 1000n * E18, reserveBalance: o.reserve ?? 0n })[functionName],
   } as unknown as ChainClient;
   const executor = { execute: async (a: { functionName: string }) => (o.sent?.push(a.functionName), "skipped") } as unknown as Executor;
   return new EpochRunner({
@@ -73,7 +76,7 @@ describe("neutral funders", () => {
     const r = runner(4663, startTime, [acct(0x99)]);
     await r.run();
     expect(r.alerts).toEqual([`neutral_funder_candidate:${shop}`]);
-    const input = { ...(await loadEpochInput(h.db, 7, { deployment, startTime, neutralFunders: [], log: silentLogger })), budget: 1n };
+    const input = { ...(await loadEpochInput(h.db, EPOCH, { deployment, startTime, neutralFunders: [], log: silentLogger })), budget: 1n };
     const { excluded } = computeEpoch(input);
     expect(excluded).toHaveLength(3);
     expect(funderToReview(input, { excluded: excluded.slice(1) })).toBeNull();

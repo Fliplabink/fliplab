@@ -3,7 +3,7 @@
     tool.py key FILE            makes the key file if it is missing; its address
     tool.py look FILE [OWNER]   balances, stake and state of the miner. OWNER: the main wallet, which holds the stake in an account
     tool.py leave FILE          starts unstaking
-    tool.py withdraw FILE       takes the stake out once the waiting time is over
+    tool.py withdraw FILE       takes the stake out once no job and no dispute is open
 
 The last three need CHAIN_ID, RPC_URL and DEPLOYMENTS_JSON.
 """

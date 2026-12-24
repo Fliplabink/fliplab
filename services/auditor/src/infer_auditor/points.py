@@ -2,7 +2,8 @@
 
 Every hour, at a moment nobody outside can predict, each active miner gets a new test question. The reply is checked like a
 paid one: this server repeats the work and compares the fingerprints. Each passed check counts the same, and the points of a
-day are shared out by those counts. Points are entries in this table. They are not a token and cannot be moved or sold.
+day are shared out by those counts. A miner that asks for its stake back gets nothing for that day: the stake can be free at
+once, and one stake that moves from address to address could otherwise earn the most of a day several times. Points are entries in this table. They are not a token and cannot be moved or sold.
 
 The programme is off without POINTS_START. Nothing here sends a transaction or can take a stake.
 """
@@ -67,6 +68,7 @@ CREATE TABLE IF NOT EXISTS point_tasks (
 );
 CREATE INDEX IF NOT EXISTS point_tasks_open ON point_tasks (outcome);
 CREATE TABLE IF NOT EXISTS point_days (day INTEGER NOT NULL, miner TEXT NOT NULL, passed INTEGER NOT NULL, points INTEGER NOT NULL, PRIMARY KEY (day, miner));
+CREATE TABLE IF NOT EXISTS point_leavers (day INTEGER NOT NULL, miner TEXT NOT NULL, PRIMARY KEY (day, miner));
 CREATE TABLE IF NOT EXISTS point_settled (day INTEGER PRIMARY KEY, points INTEGER NOT NULL);
 """
 
@@ -125,11 +127,18 @@ class Points:
             self.store.run("INSERT OR IGNORE INTO point_miners (miner) VALUES (?)", e.args["miner"])
         elif e.name == "MinerEjected":
             self.store.run("INSERT INTO point_miners VALUES (?,1) ON CONFLICT (miner) DO UPDATE SET ejected=1", e.args["miner"])
+        elif e.name == "UnstakeRequested":
+            day = (self.chain.block_time(e.block) - self.start) // DAY
+            if 0 <= day < DAYS:
+                self.store.run("INSERT OR IGNORE INTO point_leavers VALUES (?,?)", day, e.args["miner"])
 
     def scan(self) -> None:
-        before = int(self.store.get("points_next_block") or 0)
+        # "points_next_block" was the name before requests to unstake counted. Those are read again from the start.
+        before = next_block = int(self.store.get("points_read_to") or 0)
         for next_block in self._events.read(before, self._on_event):
-            self.store.put("points_next_block", str(next_block))
+            self.store.put("points_read_to", str(next_block))
+        if next_block > before:
+            self.store.put("points_read_time", str(self.chain.block_time(next_block - 1)))
 
     def _offer(self, miner: str) -> tuple[str, list[str]] | None:
         """Address and checkable models of a miner that has its full stake and may take customers now."""
@@ -321,13 +330,20 @@ class Points:
     def settle_days(self) -> None:
         over = min(DAYS, (int(self.now()) - self.start - LATE_SECONDS) // DAY)
         done = {r["day"] for r in self.store.rows("SELECT day FROM point_settled")}
+        if len(done) >= over:
+            return
+        self.scan()
+        read = int(self.store.get("points_read_time") or 0)
         for day in range(over):
+            if read < self.start + (day + 1) * DAY:
+                break  # a request to unstake on this day may still be unread
             if day in done or self.store.rows("SELECT 1 FROM point_tasks WHERE day=? AND outcome IN ('sent','answered') LIMIT 1", day):
                 continue
             rows = self.store.rows("SELECT miner, SUM(outcome='pass') AS passed, SUM(outcome='fail') AS failed FROM point_tasks WHERE day=? GROUP BY miner", day)
-            # One reply of another model costs the whole day.
+            # One reply of another model costs the whole day, and so does a request to unstake.
+            left = {r["miner"] for r in self.store.rows("SELECT miner FROM point_leavers WHERE day=?", day)}
             held = self.store.rows("SELECT COUNT(*) AS n FROM point_rounds WHERE day=? AND note=''", day)[0]["n"]
-            points = share_out({r["miner"]: r["passed"] for r in rows if not r["failed"]}, held)
+            points = share_out({r["miner"]: r["passed"] for r in rows if not r["failed"] and r["miner"] not in left}, held)
             self.store.settle_points(day, [(day, r["miner"], r["passed"], points.get(r["miner"], 0)) for r in rows], sum(points.values()))
             log.info("day %s: %s points for %s miners", day + 1, text(sum(points.values())), len(points))
 
@@ -363,11 +379,12 @@ class Points:
 
     def tasks(self, miner: str | None, before: int, limit: int) -> list[dict[str, Any]]:
         rows = self.store.rows(
-            "SELECT rowid AS n, * FROM point_tasks WHERE rowid<? AND (? IS NULL OR miner=?) AND outcome!='sent' ORDER BY rowid DESC LIMIT ?", before, miner, miner, limit,
+            "SELECT rowid AS n, *, EXISTS (SELECT 1 FROM point_leavers l WHERE l.day=point_tasks.day AND l.miner=point_tasks.miner) AS left_that_day FROM point_tasks WHERE rowid<? AND (? IS NULL OR miner=?) AND outcome!='sent' ORDER BY rowid DESC LIMIT ?", before, miner, miner, limit,
         )
         return [{
             "n": r["n"], "id": r["id"], "day": r["day"] + 1, "round": r["round"] + 1, "miner": r["miner"], "modelId": r["model_id"], "kind": r["kind"], "at": r["sent_at"],
             "seconds": r["seconds"], "tokens": r["tokens"], "outcome": "waiting" if r["outcome"] == "answered" else r["outcome"], "reason": r["reason"], "right": None if r["correct"] is None else bool(r["correct"]),
+            "dayLost": "The miner asked to unstake on this day" if r["left_that_day"] else None,
         } for r in rows]
 
     def _wallet(self, miner: str) -> str:

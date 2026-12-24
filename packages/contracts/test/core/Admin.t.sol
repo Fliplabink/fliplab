@@ -102,8 +102,8 @@ contract AdminTest is CoreBase {
         oob("maxOpenExposureBps", 10_001, 100, 10_000);
         mr.setParams(p);
         p = minerParams();
-        p.unstakeDelay = 9 days - 1;
-        oob("unstakeDelay", 9 days - 1, 9 days, 60 days);
+        p.unstakeDelay = 60 days + 1;
+        oob("unstakeDelay", 60 days + 1, 0, 60 days);
         mr.setParams(p);
         p = minerParams();
         p.livenessSlashBps = 501;

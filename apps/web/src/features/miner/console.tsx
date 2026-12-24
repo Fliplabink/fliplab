@@ -4,8 +4,9 @@ import { stringToHex } from "viem";
 import { MinerState as State, sha256Hex, type Hex, type MinerDetail } from "@infer/protocol";
 import { params } from "@infer/config";
 import { AddressLink, Button, Chip, DemoBadge, EmptyState, Field, HashLink, Input, LinkButton, Modal, PageHeader, Panel, Select, Stat, Table, Td, Th, TimeAgo, AuditReport } from "@/components/ui";
+import { brand } from "@/config/brand";
 import { useApi } from "@/lib/api";
-import { formatBps, formatDuration, formatInt, parseAmount } from "@/lib/format";
+import { formatBps, formatInt, parseAmount } from "@/lib/format";
 import { TxStatus, useTx } from "@/lib/tx";
 import { RequireWallet, useWallet } from "@/lib/wallet";
 import { AmountField, DisputeTable, Facts, money, TextLink, TimeLeft } from "@/features/shared/bits";
@@ -13,6 +14,7 @@ import { isHash, useChainNow, useRead } from "@/features/shared/chain";
 import { minerAccounts } from "@/lib/deployment";
 import { MinerAccountsSection } from "./accounts";
 import { Earnings } from "./earnings";
+import { stakeRule, waits } from "./leave";
 
 type Listing = { modelHash: Hex; modelId: string; priceInPerM: bigint; priceOutPerM: bigint };
 type Draft = { modelId: string; modelHash: string; priceIn: string; priceOut: string };
@@ -109,7 +111,7 @@ function Register({ onDone }: { onDone: () => void }) {
           {low && <p role="alert" className="text-xs text-danger">That is below the required stake.</p>}
           {poor && stake === "" && <p role="alert" className="text-xs text-danger">Your balance is below the required stake.</p>}
         </div>
-        <p className="border border-danger p-4 text-sm">If fraud is proven, the whole stake is taken and this address is banned for good. Leaving takes {formatDuration(params.miner.unstakeDelay)} at the default setting.</p>
+        <p className="border border-danger p-4 text-sm">If fraud is proven, the whole stake is taken and this address is banned for good. {stakeRule}</p>
         <div><Button type="submit" busy={tx.busy} disabled={!ready}>Stake and register</Button></div>
         <TxStatus tx={tx} />
       </form>
@@ -161,11 +163,11 @@ function StakeBox({ stake, state, endpoint, capacity, withdrawableAt, activeWork
   const [add, setAdd] = useState("");
   const [leaving, setLeaving] = useState(false);
   const amount = parseAmount(add);
-  const blocked = activeWork > 0n ? "Some work is still in its challenge window." : frozen ? "A dispute is open." : withdrawableAt && now !== null && now < withdrawableAt ? "The waiting period is still running." : null;
+  const blocked = activeWork > 0n ? "Some work is still in its challenge window." : frozen ? "A dispute is open." : waits(withdrawableAt, now) ? "The waiting period is still running." : null;
   return (
     <Panel title="Stake">
       <div className="grid gap-5">
-        <Facts rows={[["Staked", money(stake)], ["Endpoint", endpoint], ["Declared capacity", `${formatInt(capacity)} Gn`], state === State.Unstaking && ["Can be withdrawn", <TimeLeft key="t" to={withdrawableAt} done="now" />]]} />
+        <Facts rows={[["Staked", money(stake)], ["Endpoint", endpoint], ["Declared capacity", `${formatInt(capacity)} Gn`], state === State.Unstaking && ["Can be withdrawn", waits(withdrawableAt, now) ? <TimeLeft key="t" to={withdrawableAt} /> : blocked ? "Not yet" : "Now"]]} />
         {state === State.Active && (
           <form className="grid gap-3" onSubmit={async (e) => { e.preventDefault(); if (amount && (await tx.run({ label: "Add stake", contract: "MinerRegistry", functionName: "addStake", args: [amount], approve: { spender: "MinerRegistry", amount } }))) setAdd(""); }}>
             <AmountField label="Add stake" value={add} onChange={setAdd} max={w.tokenBalance} hint="More stake lets you accept more open sessions at once." />
@@ -182,8 +184,9 @@ function StakeBox({ stake, state, endpoint, capacity, withdrawableAt, activeWork
       </div>
       <Modal open={leaving} onClose={() => setLeaving(false)} title="Leave the network">
         <div className="grid gap-4 text-sm">
-          <p>You stop getting new work right away. The stake stays locked and can still be taken until the waiting period ends and every challenge window has closed.</p>
-          <div><Button variant="danger" busy={tx.busy} onClick={async () => { if (await tx.run({ label: "Start unstaking", contract: "MinerRegistry", functionName: "requestUnstake" })) setLeaving(false); }}>Start unstaking</Button></div>
+          <p>You stop getting new work right away. {stakeRule} Until then it can still be taken for fraud, so keep the miner software running.</p>
+          <p>These are two steps: leave here, then press Withdraw stake. A miner that leaves gets no {brand.token.early} for that whole day (UTC).</p>
+          <div><Button variant="danger" busy={tx.busy} onClick={async () => { if (await tx.run({ label: "Leave the network", contract: "MinerRegistry", functionName: "requestUnstake" })) setLeaving(false); }}>Leave the network</Button></div>
           <TxStatus tx={tx} />
         </div>
       </Modal>

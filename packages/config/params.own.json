@@ -7,7 +7,7 @@
     "minMinerStake": "1000000000000000000000",
     "capacityBondPerGn": "100000000000000000",
     "maxOpenExposureBps": 5000,
-    "unstakeDelay": 864000,
+    "unstakeDelay": 0,
     "livenessSlashBps": 100,
     "maxEndpointBytes": 200
   },
@@ -31,7 +31,7 @@
     "networkBps": 1400
   },
   "dispute": {
-    "challengeWindow": 604800,
+    "challengeWindow": 259200,
     "responseDeadline": 7200,
     "evidenceDeadline": 7200,
     "appealWindow": 172800,

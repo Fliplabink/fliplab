@@ -1,20 +1,21 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
-import { MinerState as State, type MinerDetail } from "@infer/protocol";
-import { params } from "@infer/config";
+import { MinerState as State, type MinerDetail, type WorkSummary } from "@infer/protocol";
 import { erc20Abi, type Abi, type Address } from "viem";
 import { AddressLink, Button, Chip, Field, Input, Modal, Panel } from "@/components/ui";
+import { brand } from "@/config/brand";
 import { useApi } from "@/lib/api";
 import { coin } from "@/lib/chain";
 import { minerAccountAbi, minerAccounts, useContracts } from "@/lib/deployment";
-import { formatAmount, formatDuration, parseAmount } from "@/lib/format";
+import { formatAmount, parseAmount } from "@/lib/format";
 import { TxStatus, useTx } from "@/lib/tx";
 import { useWallet } from "@/lib/wallet";
 import { AmountField, Facts, money, TextLink, ticker, TimeLeft } from "@/features/shared/bits";
-import { same, useChainNow, useRead } from "@/features/shared/chain";
+import { same, useChainNow, usePages, useRead } from "@/features/shared/chain";
 import { Earnings } from "./earnings";
 import { readKey, type KeyInput } from "./key";
+import { stakeRule, waits } from "./leave";
 
 const none = "0x0000000000000000000000000000000000000000";
 const factory = minerAccounts as { address: Address; abi: Abi } | null;
@@ -23,6 +24,9 @@ const accountAbi = minerAccountAbi as unknown as Abi;
 const FIRST_COSTS = "0.0001";
 
 export type Account = { address: Address; operator: Address; state: number; stake: bigint; stakeWaiting: boolean; waiting: bigint; withdrawableAt: number; activeWork: bigint; frozen: boolean };
+
+/** Channels given back in one transaction. */
+const GIVE_AT_ONCE = 50;
 
 /** Every miner account of this wallet, newest first, read from the contracts. */
 function useMinerAccounts(owner: Address | undefined) {
@@ -120,7 +124,7 @@ function OpenAccount() {
           <AmountField label="For the mining key's network fees" symbol={coin} value={costs} onChange={setCosts} hint={`Sent to the mining key in the same transaction. It belongs to that key, so send only what it needs.${w.coinBalance === undefined ? "" : ` You have ${formatAmount(w.coinBalance, { symbol: coin, maxFraction: 6 })}.`}`} />
           {poorCoin && <p role="alert" className="text-xs text-danger">Your {coin} balance is too low for that and your own network fees.</p>}
         </div>
-        <p className="border border-danger p-4 text-sm">If fraud is proven, the whole stake is taken and this miner is banned for good. Once the miner has registered, leaving takes {formatDuration(params.miner.unstakeDelay)} at the default setting. Before that you can take the stake back at any time.</p>
+        <p className="border border-danger p-4 text-sm">If fraud is proven, the whole stake is taken and this miner is banned for good. {stakeRule}</p>
         <div><Button type="submit" busy={tx.busy} disabled={!ready}>{stake === undefined ? "Stake" : `Stake ${money(stake, 0)}`}</Button></div>
         <TxStatus tx={tx} />
       </form>
@@ -140,14 +144,14 @@ const stepText: Record<Step, string> = { waiting: "Waiting for the miner to star
 export function withdrawBlock(a: Pick<Account, "activeWork" | "frozen" | "withdrawableAt">, now: number | null): string | null {
   if (a.activeWork > 0n) return "Some work is still in its challenge window.";
   if (a.frozen) return "A dispute is open.";
-  return now === null || now < a.withdrawableAt ? "The waiting period is still running." : null;
+  return waits(a.withdrawableAt, now) ? "The waiting period is still running." : null;
 }
 
 export function AccountCard({ a }: { a: Account }) {
   const w = useWallet();
   const tx = useTx();
   const now = useChainNow();
-  const [ask, setAsk] = useState<"replace" | "stop" | "leave" | null>(null);
+  const [ask, setAsk] = useState<"replace" | "stop" | "leave" | "give" | null>(null);
   const [text, setText] = useState("");
   const [add, setAdd] = useState("");
   const [fees, setFees] = useState(false);
@@ -159,6 +163,8 @@ export function AccountCard({ a }: { a: Account }) {
   const required = useRead<bigint>("MinerRegistry", "requiredStake", [0n]).data;
   const short = required !== undefined && w.tokenBalance !== undefined && w.tokenBalance < required;
   const blocked = withdrawBlock(a, now);
+  const channels = usePages<WorkSummary>(step === "leaving" && a.activeWork > 0n ? `/v1/channels?miner=${a.address}&status=Open` : null, { limit: GIVE_AT_ONCE });
+  const openChannels = (channels.data ?? []).map((c) => c.id);
   const registered = step !== "waiting" && step !== "empty";
   const run = (label: string, functionName: string, args: readonly unknown[] = [], approve?: bigint) =>
     tx.run({ label, contract: { address: a.address, abi: accountAbi }, functionName, args, ...(factory ? { errorAbis: [factory.abi] } : {}), ...(approve ? { approve: { spender: a.address, amount: approve } } : {}) });
@@ -174,7 +180,7 @@ export function AccountCard({ a }: { a: Account }) {
         step === "waiting" && ["Stake, not registered yet", money(a.waiting)],
         ["Mining key", stopped ? "None. The old key is stopped" : <AddressLink key="k" address={a.operator} />],
         (registered || a.waiting > 0n) && step !== "waiting" && ["Earnings waiting", money(a.waiting)],
-        step === "leaving" && ["Can be withdrawn", <TimeLeft key="t" to={a.withdrawableAt} done="now" />],
+        step === "leaving" && ["Can be withdrawn", waits(a.withdrawableAt, now) ? <TimeLeft key="t" to={a.withdrawableAt} /> : blocked ? "Not yet" : "Now"],
       ]} />
       {step === "waiting" && <p className="max-w-prose text-sm text-muted">{stopped ? "Set a new mining key, or take the stake back." : "Start the miner software with this mining key. It registers the miner with this stake by itself. Until then you can take the stake back at any time."} <TextLink href="/docs/miners">Miner guide</TextLink></p>}
       {step === "empty" && <p className="max-w-prose text-sm text-muted">Nothing is staked here. {stopped ? "Set a mining key before you stake again." : "You can stake again, and the miner registers by itself. Or stop the key if you want to use it for a new miner account."}</p>}
@@ -193,10 +199,16 @@ export function AccountCard({ a }: { a: Account }) {
         {step === "leaving" && <Button size="sm" busy={tx.busy} disabled={!!blocked} onClick={() => void run("Withdraw stake", "withdraw")}>Withdraw stake</Button>}
         {step !== "banned" && <Button size="sm" variant="secondary" onClick={() => open("replace")}>{stopped ? "Set a mining key" : "Replace mining key"}</Button>}
         {!stopped && <Button size="sm" variant="danger" onClick={() => open("stop")}>Stop the key now</Button>}
-        {step === "active" && <Button size="sm" variant="secondary" onClick={() => open("leave")}>Start unstaking</Button>}
-        {registered && <Button size="sm" variant="ghost" aria-expanded={fees} onClick={() => setFees(!fees)}>{fees ? "Hide fees from work" : "Fees from work"}</Button>}
+        {step === "active" && <Button size="sm" variant="secondary" onClick={() => open("leave")}>Leave and take the stake back</Button>}
+        {(registered || step === "empty") && <Button size="sm" variant="ghost" aria-expanded={fees} onClick={() => setFees(!fees)}>{fees ? "Hide fees from work" : "Fees from work"}</Button>}
       </div>
-      {step === "leaving" && blocked && <p className="text-xs text-muted">The stake cannot be withdrawn yet. {blocked}</p>}
+      {step === "leaving" && blocked && (
+        <div className="grid max-w-prose justify-items-start gap-3 text-sm text-muted">
+          <p>The stake cannot be withdrawn yet. {blocked}{a.activeWork > 0n && ` Open jobs: ${a.activeWork}${openChannels.length ? `, of which ${openChannels.length}${channels.hasNextPage ? " or more" : ""} are channels that customers can still use` : ""}. Finished work stays open until its challenge window ends.`}</p>
+          {channels.isError && !channels.data && <p role="alert">The list of open channels could not be loaded.</p>}
+          {openChannels.length > 0 && <Button size="sm" variant="secondary" onClick={() => open("give")}>Give open channels back</Button>}
+        </div>
+      )}
       {!ask && <TxStatus tx={tx} />}
       {fees && (
         <div className="grid gap-3">
@@ -220,10 +232,22 @@ export function AccountCard({ a }: { a: Account }) {
           <TxStatus tx={tx} />
         </div>
       </Modal>
-      <Modal open={ask === "leave"} onClose={() => setAsk(null)} title="Start unstaking">
+      <Modal open={ask === "give"} onClose={() => setAsk(null)} title="Give open channels back">
         <div className="grid gap-4 text-sm">
-          <p>The miner stops getting new work right away. The stake stays locked and can still be taken until the waiting period ends and every challenge window has closed. Keep the miner software running until then, so that it can answer disputes.</p>
-          <div><Button variant="danger" busy={tx.busy} onClick={async () => { if (await run("Start unstaking", "requestUnstake")) setAsk(null); }}>Start unstaking</Button></div>
+          <p>{openChannels.length} open {openChannels.length === 1 ? "channel goes" : "channels go"} back to the customers{channels.hasNextPage && `. There are more: do it again afterwards for the next ${GIVE_AT_ONCE}`}.</p>
+          <p role="alert" className="border border-danger p-4">The customers get all the money in these channels back, and this miner loses the pay for any work it has done in them. If you want that pay, keep the miner software running instead: it closes used channels before they run out, and gives back channels that nobody has used by itself.</p>
+          <div><Button variant="danger" busy={tx.busy} disabled={!openChannels.length} onClick={async () => { if (await run("Give channels back", "leave", [openChannels.slice(0, GIVE_AT_ONCE)])) setAsk(null); }}>Give them back</Button></div>
+          <TxStatus tx={tx} />
+        </div>
+      </Modal>
+      <Modal open={ask === "leave"} onClose={() => setAsk(null)} title="Leave and take the stake back">
+        <div className="grid gap-4 text-sm">
+          <p>The miner stops getting new work right away. {stakeRule}</p>
+          {a.activeWork > 0n || a.frozen
+            ? <p>This miner still has {a.frozen ? "an open dispute" : "work that is not over"}, so the stake stays locked for now and can still be taken for fraud. Come back here to withdraw it. Keep the miner software running until then, so that it can answer disputes.</p>
+            : <p>Nothing is open now. The stake and the earnings in this miner account go to your main wallet in the same transaction.</p>}
+          <p>A miner that leaves gets no {brand.token.early} for that whole day (UTC).</p>
+          <div><Button variant="danger" busy={tx.busy} onClick={async () => { if (await run("Leave", "leave", [[]])) setAsk(null); }}>Leave</Button></div>
           <TxStatus tx={tx} />
         </div>
       </Modal>

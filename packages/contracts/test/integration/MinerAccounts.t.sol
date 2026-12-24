@@ -145,7 +145,7 @@ contract MinerAccountsTest is Fixture {
         Work memory w = _work(FEE);
         vm.prank(agent);
         sessions.confirm(w.id);
-        vm.warp(vm.getBlockTimestamp() + 7 days + 1);
+        vm.warp(vm.getBlockTimestamp() + 3 days + 1);
         earnings.withdraw(w.id);
         uint256 before = token.balanceOf(wallet);
         vm.prank(stranger);
@@ -153,15 +153,109 @@ contract MinerAccountsTest is Fixture {
         assertEq(token.balanceOf(wallet) - before, 850e18);
 
         vm.prank(wallet);
-        account.requestUnstake();
-        vm.prank(wallet);
-        vm.expectRevert();
-        account.withdraw();
-        vm.warp(vm.getBlockTimestamp() + 10 days);
-        vm.prank(wallet);
-        account.withdraw();
+        account.leave(new bytes32[](0)); // nothing is open: the stake is back in the same transaction
+        assertEq(uint8(miners.stateOf(address(account))), uint8(MinerState.None));
         assertEq(token.balanceOf(wallet), 100_000e18 + 850e18);
         assertEq(token.balanceOf(address(account)), 0);
+    }
+
+    function test_leaveWaitsForRecentWorkAndStaysWithinReachOfADispute() public {
+        _register();
+        Work memory w = _work(FEE);
+        vm.prank(agent);
+        sessions.confirm(w.id);
+        uint256 before = token.balanceOf(wallet);
+
+        vm.prank(key);
+        vm.expectRevert();
+        account.leave(new bytes32[](0));
+        vm.prank(wallet);
+        account.leave(new bytes32[](0));
+        assertEq(uint8(miners.stateOf(address(account))), uint8(MinerState.Unstaking));
+        assertFalse(miners.isActiveMiner(address(account)));
+        assertEq(token.balanceOf(wallet), before);
+
+        vm.warp(vm.getBlockTimestamp() + 3 days - 1);
+        vm.prank(wallet);
+        account.leave(new bytes32[](0));
+        assertEq(token.balanceOf(wallet), before);
+
+        // The customer objects in the last second: the stake stays until that is decided, however long ago the job was.
+        vm.prank(agent);
+        disputes.openDispute(w.id, 0, Claim.WrongModel, 0);
+        vm.warp(vm.getBlockTimestamp() + 1 hours);
+        vm.startPrank(wallet);
+        account.leave(new bytes32[](0));
+        vm.expectRevert();
+        account.withdraw();
+        vm.stopPrank();
+        assertEq(token.balanceOf(wallet), before);
+        assertEq(miners.stakeOf(address(account)), STAKE);
+    }
+
+    function test_leaveAfterTheWindowPaysStakeAndEarnings() public {
+        _register();
+        Work memory w = _work(FEE);
+        vm.prank(agent);
+        sessions.confirm(w.id);
+        vm.prank(wallet);
+        account.leave(new bytes32[](0));
+        vm.warp(vm.getBlockTimestamp() + 3 days + 1);
+        earnings.withdraw(w.id);
+        vm.prank(wallet);
+        account.leave(new bytes32[](0));
+        assertEq(token.balanceOf(wallet), 100_000e18 + 850e18);
+        assertEq(token.balanceOf(address(account)), 0);
+    }
+
+    function test_leaveGivesUnwantedChannelsBack() public {
+        _register();
+        bytes32 tiny = _openChannel(agent, address(account), 1); // anyone can do this right before the owner leaves
+        bytes32 used = _openChannel(agent, address(account), FEE);
+        bytes32 foreign = _openChannel(agent, miner, FEE);
+        Work memory w = _transcript(used, address(account), agent, 3, FEE);
+        ChannelState memory s = _state(w, 3, FEE);
+        _do(address(channels), abi.encodeCall(IComputeChannel.closeByMiner, (s, w.result, _sign(agentKey, channels.stateDigest(s)))));
+
+        vm.prank(wallet);
+        account.leave(new bytes32[](0));
+        assertEq(uint8(miners.stateOf(address(account))), uint8(MinerState.Unstaking));
+        assertEq(miners.activeWorkOf(address(account)), 2);
+
+        bytes32[] memory ids = new bytes32[](3);
+        (ids[0], ids[1], ids[2]) = (tiny, used, foreign);
+        uint256 before = token.balanceOf(agent);
+        vm.prank(wallet);
+        account.leave(ids); // the channel with earnings and the one of another miner are left alone
+        assertEq(token.balanceOf(agent) - before, 1);
+        assertEq(miners.activeWorkOf(address(account)), 1);
+        assertEq(uint8(miners.stateOf(address(account))), uint8(MinerState.Unstaking));
+
+        vm.warp(vm.getBlockTimestamp() + 2 days);
+        channels.finalizeClose(used);
+        vm.warp(vm.getBlockTimestamp() + 3 days + 1);
+        earnings.withdraw(used);
+        vm.prank(wallet);
+        account.leave(ids);
+        assertEq(token.balanceOf(wallet), 100_000e18 + 850e18);
+    }
+
+    function test_leaveAtOnceDespiteATinyChannel() public {
+        _register();
+        bytes32[] memory ids = new bytes32[](1);
+        ids[0] = _openChannel(agent, address(account), 1);
+        vm.prank(wallet);
+        account.leave(ids);
+        assertEq(token.balanceOf(wallet), 100_000e18);
+    }
+
+    function test_leaveBeforeRegistering() public {
+        vm.prank(wallet);
+        account.leave(new bytes32[](0));
+        assertEq(token.balanceOf(wallet), 100_000e18);
+        vm.prank(key);
+        vm.expectRevert(MinerAccount.NoStakeWaiting.selector);
+        account.register("https://x.example", _models(), 0);
     }
 
     function test_channelWorkAndDisputeAnswer() public {
@@ -209,7 +303,6 @@ contract MinerAccountsTest is Fixture {
         _register();
         vm.startPrank(wallet);
         account.requestUnstake();
-        vm.warp(vm.getBlockTimestamp() + 10 days);
         account.withdraw();
         vm.stopPrank();
         assertEq(uint8(miners.stateOf(address(account))), uint8(MinerState.None));

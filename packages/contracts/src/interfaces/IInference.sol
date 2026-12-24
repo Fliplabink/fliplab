@@ -45,6 +45,7 @@ interface IMinerRegistry {
     function tierOf(address miner) external view returns (Tier);
     function stateOf(address miner) external view returns (MinerState);
     function isFrozen(address miner) external view returns (bool);
+    function isSuspended(address miner) external view returns (bool);
     function stakeOf(address miner) external view returns (uint256);
     function requiredStake(uint256 capacityGn) external view returns (uint256);
     function lockedExposureOf(address miner) external view returns (uint256);

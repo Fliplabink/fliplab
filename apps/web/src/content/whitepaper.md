@@ -1,6 +1,6 @@
 # {{own}}: a network for AI compute that can be checked
 
-Version 1.8, 24 December 2026
+Version 1.9, 24 December 2026
 
 > The network described here has not started, and nobody outside the project has audited its software.
 
@@ -28,13 +28,19 @@ Running every job twice would settle the question and double the cost. {{name}} 
 1. **Order.** The buyer names a model by the hash of its weights and locks a payment in a contract. For longer work, the buyer opens a channel with one deposit and signs a new total after each answer.
 2. **Run.** The miner runs the model. For every 32 tokens it stores a small fingerprint of the model's internal state.
 3. **Record.** Both sides sign the transcript. Its hash, a commitment to the fingerprints and the hash of the evidence go on the chain.
-4. **Settle.** The payment is split: 85% to the miner, 14% to verifiers, 1% to the audit pool. While no verifier is active, the audit pool gets the verifiers' part. The miner's part is held for 7 days.
+4. **Settle.** The payment is split: 85% to the miner, 14% to verifiers, 1% to the audit pool. While no verifier is active, the audit pool gets the verifiers' part. The miner's part is held for 3 days.
 5. **Check.** About one job in forty is drawn, with larger ones more likely. A checker runs part of it again on the same weights and compares fingerprints.
-6. **Dispute.** Anyone can challenge a job within the 7 days. A miner that is proven to have cheated, or that does not answer, loses 100% of its stake and is banned. The buyer is refunded.
+6. **Dispute.** Anyone can challenge a job within these 3 days. After that a job is final, also if a mistake or cheating is found later. A miner that is proven to have cheated, or that does not answer, loses 100% of its stake and is banned. The buyer is refunded.
+
+### When a miner leaves
+
+A miner can leave at any time and gets no new work from then on. Its stake comes back at once if there is no paid job from the last 3 days, no unfinished work and no open dispute. Otherwise it comes back as soon as that is over. An open payment channel counts as unfinished work. The miner program closes the used ones and gives the unused ones back as soon as the miner leaves. Closing takes a day, then the 3 days begin. Pay for a job is always held for 3 days.
+
+The short time has a price: buyers and checkers have 3 days to find a wrong answer. Before version 1.9 it was 7 days for a dispute and 10 days for the stake.
 
 ### Two keys for a miner
 
-On Robinhood Chain a miner can stake from its main wallet and let a separate mining key do the work. The private key of the main wallet never touches the computer that mines. The stake sits in a small contract, made by `0x6b96DB35ed2fb15f71BD01F1203082345EBB2A0D`, that pays out to the main wallet only. The mining key can take work, deliver it and answer disputes. It cannot take the stake or the earnings, and the owner can replace it at any time. A thief with the mining key can still do false work, and that costs the stake.
+On Robinhood Chain a miner can stake from its main wallet and let a separate mining key do the work. The private key of the main wallet never touches the computer that mines. The stake sits in a small contract, made by `0xe4aFC4473d02AD1a47b920dB57DD474f94683bd0`, that pays out to the main wallet only. The mining key can take work, deliver it and answer disputes. It cannot take the stake or the earnings, and the owner can replace it at any time. A thief with the mining key can still do false work, and that costs the stake.
 
 ### What the check can and cannot tell
 
@@ -146,7 +152,7 @@ The bridge has two ends: a vault on Robinhood Chain that holds tokens, and a gat
 Moving is a choice. The contracts on Robinhood Chain have no end date, and work accepted there is settled there.
 
 - **Holders** lock tokens on the bridge page and receive coins at the same address.
-- **Miners** finish open work, ask to unstake, wait 10 days, withdraw, exchange, and register again. The stake is a tenth of the number, the same rate as for the exchange.
+- **Miners** finish open work, take their stake back as section 2 describes, exchange, and register again. The stake is a tenth of the number, the same rate as for the exchange.
 - **Rewards** start with the first block of {{own}}. Paid work on Robinhood Chain earns what the customer paid and nothing more. Miners can also mine {{early}} before the start, under the rules below.
 - **Tokens that stay** on Robinhood Chain remain ordinary tokens. They can be exchanged later at the same rate, as long as the bridge runs.
 
@@ -154,7 +160,7 @@ Moving is a choice. The contracts on Robinhood Chain have no end date, and work 
 
 A market without miners finds no customers, and miners without customers do not stay. For 30 days from 24 December 2026, miners can therefore mine {{early}} while they wait.
 
-**What {{early}} is.** The test token that miners earn for checked work before {{own}} starts. It is a contract on Robinhood Chain at `0x4563F121d33C7E7C9E152c29571125d8dDD1DB4f`. After each day our server puts into it what the miners earned. {{early}} cannot be sent, sold or exchanged for {{ticker}} on Robinhood Chain. We plan to give one coin for each {{early}} in the first block of {{own}}. **That network does not exist yet and has no date. If it never starts, {{early}} is worth nothing.**
+**What {{early}} is.** The test token that miners earn for checked work before {{own}} starts. It is a contract on Robinhood Chain at `0x52D85Ab1DbEE6c4e3883581134Db424Ab643a329`. After each day our server puts into it what the miners earned. {{early}} cannot be sent, sold or exchanged for {{ticker}} on Robinhood Chain. We plan to give one coin for each {{early}} in the first block of {{own}}. **That network does not exist yet and has no date. If it never starts, {{early}} is worth nothing.**
 
 **How to mine it.**
 
@@ -164,6 +170,8 @@ A market without miners finds no customers, and miners without customers do not 
 4. A reply that passes counts. One that is late, missing or unclear does not. A reply that another model made costs the {{early}} of the whole day.
 
 **How many.** At most 1,000,000 {{early}} a day for all miners together, and at most 50,000 a day for one. Each day's {{early}} is divided by the number of passed checks. With fewer than 20 miners a part of the 1,000,000 is not given out, and it is not made up for later. After 30 days there can be no more than 30,000,000, and one miner can have no more than 1,500,000.
+
+**Leaving costs the day.** A miner that asks for its stake back gets no {{early}} for that whole day (UTC). The stake can be free at once, and without this rule one stake could move from address to address and earn the daily limit several times.
 
 **What the questions are for.** They are arithmetic, logic, short programs and long tables, with answers we know. They show how often each model is right and how fast miners really are, and we publish both. They are not work for customers, and no customer pays for them.
 
@@ -192,7 +200,7 @@ The list is on the [{{early}} page](/points). It is final 14 days after the last
 
 | Part | State on 24 December 2026 |
 |---|---|
-| Contracts of the market | Live on Robinhood Chain since 23 December 2026. No job has been done there yet |
+| Contracts of the market | Live on Robinhood Chain since 23 December 2026. On 24 December a new version with the shorter times replaced the first one, which nobody had used. No job has been done there yet |
 | Miner accounts with a separate mining key | Live on Robinhood Chain since 24 December 2026. Nobody has staked through one yet |
 | Chain and bridge | A public test network with four validators runs on one server, with coins of no value |
 | Server setup | Rehearsed on five separate machines in a simulation. Not on rented servers |

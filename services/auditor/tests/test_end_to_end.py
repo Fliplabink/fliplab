@@ -34,7 +34,7 @@ def test_honest_channel_is_audited_and_paid(net):
     run(miner.worker)
     assert net.balance(miner.chain) == before
     _, _, gross, held, *_ = miner.chain.call("EarningsVault", "earningOf", p.bytes32(work))
-    net.advance(7 * DAY + 60)
+    net.advance(net.operator.call("ProofRegistry", "challengeDeadlineOf", p.bytes32(work)) - net.operator.now() + 60)
     run(miner.worker)
     assert net.balance(miner.chain) - before == held == gross * 8500 // 10_000 > 0
 

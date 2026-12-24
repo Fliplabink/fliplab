@@ -26,6 +26,7 @@ MINER = Account.from_key(MINER_KEY).address.lower()
 
 class Clock:
     now = START
+    net = None
 
     def __call__(self):
         return self.now
@@ -39,8 +40,16 @@ def programme(net, miner, change=lambda path, body: body):
         return httpx.Response(r.status_code, json=change(request.url.path, r.json()))
 
     clock = Clock()
+    clock.net = net
     chain = net.wallet(OPERATOR_KEY)
     return Points(START, chain, Store(":memory:"), net.library, 0, httpx.MockTransport(pass_on), clock), clock
+
+
+def reach(net, at):
+    """The chain's clock goes on to this time."""
+    if net.operator.now() < at:
+        net.rpc("evm_setNextBlockTimestamp", at)
+        net.rpc("evm_mine")
 
 
 def play(points, clock, days=1):
@@ -54,6 +63,10 @@ def play(points, clock, days=1):
         points.settle_days()
         assert points.finished() == day  # not before the day is over
         clock.now = START + (day + 1) * DAY + pt.LATE_SECONDS
+        reach(clock.net, START + (day + 1) * DAY - 1)
+        points.settle_days()
+        assert points.finished() == day  # the chain has not been read to the end of the day
+        reach(clock.net, START + (day + 1) * DAY)
         points.settle_days()
         assert points.finished() == day + 1
 
@@ -82,6 +95,41 @@ def test_a_miner_with_another_model_gets_nothing(net, monkeypatch):
     points, clock = programme(net, net.miner(DEMO_CHEAT="1"))
     play(points, clock)
     assert {t["outcome"] for t in points.tasks(None, 2**62, 10)} == {"fail"} and points.totals() == []
+
+
+def test_a_stake_that_moves_on_earns_nothing_for_that_day(net, monkeypatch):
+    monkeypatch.setattr(pt, "ROUNDS", 2)
+    miner = net.miner()
+    points, clock = programme(net, miner)
+    other = "0x" + "22" * 20
+
+    def ask(day, round_):
+        clock.now = points.round_time(day, round_)
+        reach(net, clock.now)
+        points.run_rounds()
+        points.run_checks()
+
+    ask(0, 0)
+    ask(0, 1)
+    reach(net, START + DAY)
+    ask(1, 0)
+    # The stake is free at once and goes on to another address, where it passes the next check.
+    miner.chain.send("MinerRegistry", "requestUnstake")
+    miner.chain.send("MinerRegistry", "withdrawStake")
+    assert miner.chain.call("MinerRegistry", "stakeOf", miner.chain.account.address) == 0
+    first = points.store.rows("SELECT * FROM point_tasks WHERE day=1")[0]
+    points.store.run("INSERT INTO point_rounds VALUES (1,1,?,1,'')", clock.now)
+    points._task(1, 1, other, [first["model_hash"]], clock.now)
+    points.store.run("UPDATE point_tasks SET outcome='pass', correct=1, tokens=1, seconds=1 WHERE miner=?", other)
+    reach(net, START + 2 * DAY)
+    # A new process knows it too, whatever an earlier version had read.
+    points.store.put("points_next_block", str(net.operator.head()))
+    points = Points(START, points.chain, points.store, net.library, 0, points.transport, clock)
+    clock.now = START + 2 * DAY + pt.LATE_SECONDS
+    points.settle_days()
+    days = {(r["day"], r["miner"]): (r["passed"], r["points"]) for r in points.store.rows("SELECT * FROM point_days")}
+    assert days == {(0, MINER): (2, PER_MINER), (1, MINER): (1, 0), (1, other): (1, PER_MINER // 2)}
+    assert [t["dayLost"] for t in points.tasks(MINER, 2**62, 5)] == ["The miner asked to unstake on this day", None, None]
 
 
 def test_a_miner_whose_stake_belongs_to_another_wallet(net, monkeypatch):

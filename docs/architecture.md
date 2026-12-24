@@ -81,7 +81,7 @@ A session (`SessionEscrow`) is the simple form: one fixed fee for one request, w
 
 ```mermaid
 stateDiagram-v2
-  [*] --> Recorded: work settled, payment held 7 days
+  [*] --> Recorded: work settled, payment held 3 days
   Recorded --> Sampled: drawn by the epoch's seed
   Recorded --> Disputed: buyer or anyone with a bond
   Sampled --> Recorded: fingerprints agree

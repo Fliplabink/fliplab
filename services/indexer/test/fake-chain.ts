@@ -1,4 +1,4 @@
-import { contractNames, type ContractName, type Deployment } from "@infer/config";
+import { contractNames, params, type ContractName, type Deployment } from "@infer/config";
 import { encodeAbiParameters, encodeEventTopics, keccak256, toHex, type Abi, type AbiEvent, type Hex } from "viem";
 import { contractAbis, type ChainClient } from "../src/index.js";
 
@@ -77,7 +77,7 @@ export function openChannel(c: FakeChain, channelId: Hex, agent: Hex, miner: Hex
 }
 /** Proof, split and settlement in one block, as closeCooperative emits them. */
 export function settleChannel(c: FakeChain, channelId: Hex, agent: Hex, miner: Hex, paid = 10n * E18, over: Record<string, unknown> = {}) {
-  const deadline = BigInt(c.time + 12 + 7 * DAY);
+  const deadline = BigInt(c.time + 12 + params.dispute.challengeWindow);
   const audit = paid / 100n;
   const network = (paid * 14n) / 100n;
   c.mine([

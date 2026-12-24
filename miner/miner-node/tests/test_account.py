@@ -117,6 +117,38 @@ def test_leaving_and_staking_again(net, owned):
     assert miner.worker.register() == "registered" and owner.call("MinerRegistry", "stakeOf", account) == stake + E18
 
 
+@pytest.mark.parametrize("with_owner", [True, False])
+def test_unused_channels_go_back_when_the_miner_leaves(net, with_owner):
+    owner = net.open_account() if with_owner else None
+    miner = net.miner(**({"OWNER_WALLET": OWNER} if with_owner else {}))
+    me = to_checksum_address(miner.chain.address)
+    unused, worked = net.open_channel(miner), net.open_channel(miner)
+    asked = miner.turn("What is a miner?", work=worked)
+    assert asked.status_code == 200
+    miner.worker.scan_events()
+    miner.worker.release_unused_channels()
+    assert miner.chain.channel(unused).status == "Open"  # only when the miner leaves
+    if with_owner:
+        net.as_owner(owner, me, "requestUnstake")
+    else:
+        miner.chain.send("MinerRegistry", "requestUnstake")
+    before = net.balance(net.buyer)
+    miner.engine._lock_work(unused)  # a first question is being answered right now
+    miner.worker.release_unused_channels()
+    assert miner.chain.channel(unused).status == "Open"
+    miner.engine._unlock_work(unused)
+    miner.worker.release_unused_channels()
+    assert miner.chain.channel(unused).status == "Refunded" and miner.chain.channel(worked).status == "Open"
+    assert net.balance(net.buyer) - before == 10 * E18 and miner.chain.call("MinerRegistry", "activeWorkOf", me) == 1
+    assert miner.engine.journal.opened_channels() == [worked]
+    # The buyer signs for the answer: now there is pay to take, long before the channel would end.
+    state = miner.sign_state(asked.json()["infer"]["nextState"])
+    assert miner.client.post(f"/channels/{worked}/state", json=state).status_code == 204
+    miner.worker.settle_channels()
+    c = miner.chain.channel(worked)
+    assert c.status == "Closing" and c.cumulative_amount == int(state["state"]["cumulativeAmount"]) > 0
+
+
 def test_the_mining_key_cannot_touch_the_stake(net, owned):
     owner, miner = owned
     for call in (("MinerRegistry", "requestUnstake"), ("MinerRegistry", "withdrawStake"), ("MinerRegistry", "addStake", 1), ("InferenceToken", "approve", KEY, 1), ("InferenceToken", "transfer", KEY, 1)):

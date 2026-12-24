@@ -119,7 +119,7 @@ describe.skipIf(!canDeploy)("indexer, api and keeper against real contracts", ()
   it("releases exposure, posts the epoch root and serves claims the contract accepts", async () => {
     await c.send(AGENT, "StakingPool", "stake", [5n * E18]);
     expect(await until("stake", () => get<StakeView>(`/v1/stakes/${at(AGENT)}`), (x) => x.staked !== "0")).toMatchObject({ staked: (5n * E18).toString() });
-    await c.warp(7 * DAY);
+    await c.warp(params.dispute.challengeWindow + DAY);
     const w = await until("exposure release", () => work(good), (x) => x.timeline.some((e) => e.name === "ExposureReleased"));
     expect(w.proofStatus).toBe("Final");
     const m = await get<MinerDetail>(`/v1/miners/${at(MINER)}`);

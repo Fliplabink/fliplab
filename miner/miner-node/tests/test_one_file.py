@@ -176,6 +176,16 @@ def test_the_stake_of_a_main_wallet(miner):
     assert miner.starts == 2
 
 
+def test_a_main_wallet_that_leaves_in_one_step(miner):
+    miner.answers.update(LIVE)
+    (miner.folder / "owner").write_text(OWNER + "\n")
+    miner.facts.update(account=ADDRESS, state="Active", stakeWaiting=False, eth=str(10**15))
+    miner.step()
+    assert miner.step()["title"].startswith("LIVE") and miner.up
+    miner.facts.update(state="None")  # nothing was open, so it was never seen as leaving
+    assert "has left" in miner.step()["title"] and not miner.up
+
+
 def test_a_stake_that_is_taken_back_before_the_start(miner):
     miner.answers.update(LIVE)
     (miner.folder / "owner").write_text(OWNER + "\n")

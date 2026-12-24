@@ -62,7 +62,7 @@ class FakeChain:
         self.sent: list[tuple] = []
         self.time = int(time.time())
         self.listings: list = []
-        self.values: dict[tuple[str, str], object] = {}
+        self.values: dict[tuple[str, str], object] = {("MinerRegistry", "stateOf"): 1}
         self.owner = None
 
     address = property(lambda self: self.account.address.lower())

@@ -42,6 +42,7 @@ class Worker:
         every(settings.POLL_SECONDS, "units", self.units.prove_deliveries)
         every(settings.POLL_SECONDS, "releases", self.release_unserved_sessions)
         every(settings.POLL_SECONDS, "channels", self.settle_channels)
+        every(settings.POLL_SECONDS, "unused-channels", self.release_unused_channels)
         every(settings.POLL_SECONDS, "disputes", self.answer_disputes)
         every(settings.WITHDRAW_SECONDS, "earnings", self.withdraw_earnings)
         every(settings.WITHDRAW_SECONDS, "unit-payments", self.units.settle_deliveries)
@@ -138,12 +139,16 @@ class Worker:
             self._mark(a["sessionId"], status="Settled", settled=1)
         elif e.name == "SessionSubmitted" and a["miner"] == self.me:
             self._mark(a["sessionId"], status="Submitted", tx_hash=e.tx_hash)
+        elif e.name == "ChannelOpened" and a["miner"] == self.me:
+            self.journal.track_channel(a["channelId"])
         elif e.name == "ChannelClosing":
             self._mark(a["channelId"], status="Closing")
         elif e.name == "ChannelSettled":
             self._mark(a["channelId"], status="Settled", settled=1)
+            self.journal.drop_channel(a["channelId"])
         elif e.name == "ChannelRefunded":
             self._mark(a["channelId"], status="Refunded")
+            self.journal.drop_channel(a["channelId"])
         elif e.name == "DisputeOpened" and a["miner"] == self.me:
             log.warning("dispute %s opened on %s, turn %s", a["disputeId"], a["workId"], a["turnIndex"])
             self.journal.track_dispute(a["disputeId"], a["workId"])
@@ -291,7 +296,7 @@ class Worker:
         open_works = self.journal.works("kind='channel' AND status IN ('Open','Closing')")
         if not open_works:
             return
-        now = self.chain.now()
+        now, leaving = self.chain.now(), self._leaving()
         for w in open_works:
             c = self.chain.channel(w["work_id"])
             if c is None:
@@ -300,11 +305,31 @@ class Worker:
                 self.journal.update_work(w["work_id"], status=c.status, **({"settled": 1} if c.status == "Settled" else {}))
             if c.status in ("Open", "Closing"):
                 try:
-                    self._settle_channel(w, c, now)
+                    self._settle_channel(w, c, now, leaving)
                 except (ChainError, ApiError) as e:
                     log.warning("channel %s: %s", w["work_id"], e)
 
-    def _settle_channel(self, w: dict[str, Any], c, now: int) -> None:
+    def release_unused_channels(self) -> None:
+        """Anyone can open a channel with a miner, and an open one keeps the stake. So a miner that leaves gives back at once
+        what nobody has used."""
+        opened = self.journal.opened_channels()
+        if not opened or not self._leaving():
+            return
+        for cid in opened:
+            c = self.chain.channel(cid)
+            if c is None or c.status not in ("Open", "Closing") or c.cumulative_amount:
+                continue
+            try:
+                if self.engine.release_channel(cid):
+                    self.journal.drop_channel(cid)
+                    log.info("gave back channel %s: nobody has used it", cid)
+            except ChainError as e:
+                log.warning("channel %s not given back: %s", cid, e)
+
+    def _leaving(self) -> bool:
+        return MINER_STATE[self.chain.call("MinerRegistry", "stateOf", to_checksum_address(self.me))] == "Unstaking"
+
+    def _settle_channel(self, w: dict[str, Any], c, now: int, leaving: bool = False) -> None:
         cid = w["work_id"]
         signed = self.engine.signed_state(w)
         if w["close_sig"] and signed and signed[0].cumulative_amount >= c.cumulative_amount:
@@ -318,7 +343,8 @@ class Worker:
         payable = signed is not None and signed[0].cumulative_amount > 0
         if c.status == "Open":
             margin = min(self.s.CLOSE_MARGIN_SECONDS, max(60, (c.expiry - w["created_at"]) // 4))
-            if now < c.expiry - margin:
+            # An open channel keeps the stake, so a miner that leaves takes its pay now and not at the end.
+            if now < c.expiry - margin and not leaving:
                 return
             if payable:
                 self.chain.send("ComputeChannel", "closeByMiner", signed[0].as_tuple(), self._closing_result(w, signed[0]).as_tuple(), p.to_bytes(signed[1]))

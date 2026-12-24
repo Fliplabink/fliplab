@@ -92,7 +92,7 @@ sequenceDiagram
     B->>M: signs the new total, if the figures match
   end
   M->>C: close: final total, transcript root, evidence hash
-  Note over C: 85% for the miner, held 7 days for disputes
+  Note over C: 85% for the miner, held 3 days for disputes
 ```
 
 ### Checking the work
@@ -100,7 +100,7 @@ sequenceDiagram
 ```mermaid
 flowchart TD
   R[Work recorded] --> S{Drawn in the sample?}
-  S -->|no| W[7-day window]
+  S -->|no| W[3-day window]
   S -->|yes| X[Auditor feeds the recorded text<br/>through the claimed model]
   X --> F{Fingerprints within tolerance?}
   F -->|yes| W
@@ -134,14 +134,14 @@ Defaults from [`packages/config/src/params.ts`](packages/config/src/params.ts). 
 |---|---|
 | Split of a payment | 85% miner, 14% verifiers, 1% audits |
 | Share of work that is audited | 2.5%, larger payments more often |
-| Window for disputes | 7 days |
+| Window for disputes | 3 days |
 | Miner's time to answer a dispute | 2 hours. Late answers count until the timeout is recorded, and in the appeal window |
 | Appeal window | 48 hours |
 | Penalty for proven fraud | The whole stake |
 | Miner's stake | 5,250,000 $FLIP |
 | Verifier's stake | 10,000,000 $FLIP |
 | Bond for a dispute | 420,000 $FLIP. A buyer's first dispute on a work is free |
-| Miner's stake is free after | 10 days |
+| Miner's stake is free | At once if there is no paid job from the last 3 days, no unfinished work and no open dispute. Otherwise as soon as that is over |
 | Verifiers needed to replace the operator | 3, with at least 2 agreeing |
 | Longest channel | 30 days |
 

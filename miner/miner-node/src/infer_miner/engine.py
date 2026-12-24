@@ -516,6 +516,21 @@ class Engine:
         finally:
             self._unlock_work(session_id)
 
+    def release_channel(self, work_id: str) -> bool:
+        """Gives a channel back to its buyer while nothing was served or signed in it. False when something was, or a turn is running."""
+        try:
+            self._lock_work(work_id)
+        except ApiError:
+            return False
+        try:
+            work = self.journal.work(work_id)
+            if work and (work["state"] or self.journal.turn_count(work_id)):
+                return False
+            self.chain.send("ComputeChannel", "releaseByMiner", p.bytes32(work_id))
+            return True
+        finally:
+            self._unlock_work(work_id)
+
     def submit_session(self, session_id: str) -> str:
         # Waits for a running turn: the deadline of the result matters more than the other jobs of this thread.
         self._lock_work(session_id, wait=30)

@@ -81,7 +81,7 @@ def test_a_redemption_is_served_proven_and_paid_without_any_help(net):
     before = net.balance(miner.chain)
     poll(miner)
     assert net.state(redemption) == PROVEN and net.balance(miner.chain) == before  # the challenge window is respected
-    net.advance(7 * DAY + 60)
+    net.advance(net.buyer.call("ProofRegistry", "challengeDeadlineOf", p.bytes32(session)) - net.buyer.now() + 60)
     miner.worker.units.settle_deliveries()
     assert net.state(redemption) == DELIVERED and record(miner)["status"] == "delivered"
     assert net.balance(miner.chain) - before == PRICE + BOND

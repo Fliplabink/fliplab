@@ -37,7 +37,7 @@ describe("miner accounts", () => {
     vi.doMock("@/lib/tx", () => ({ useTx: () => ({ run: vi.fn(), reset: vi.fn(), busy: false, state: { phase: "idle" } }), TxStatus: () => null }));
     vi.doMock("@/lib/wallet", () => ({ useWallet: () => ({ address: owner, tokenBalance: 10n ** 24n, coinBalance: 10n ** 18n }), RequireWallet: ({ reason }: { reason: string }) => <p>{reason}</p> }));
     vi.doMock("@/lib/api", async (original) => ({ ...(await original<object>()), useApi: () => ({ data: undefined }) }));
-    vi.doMock("@/features/shared/chain", async (original) => ({ ...(await original<object>()), useChainNow: () => 1_000, useRead: () => ({ data: 10n ** 20n }) }));
+    vi.doMock("@/features/shared/chain", async (original) => ({ ...(await original<object>()), useChainNow: () => 1_000, useRead: () => ({ data: 10n ** 20n }), usePages: (path: string | null) => ({ data: path?.includes("status=Open") ? [{ id: `0x${"1".repeat(64)}` }] : undefined }) }));
   });
   afterEach(() => { vi.unstubAllEnvs(); vi.doUnmock("@/lib/tx"); vi.doUnmock("@/lib/wallet"); vi.doUnmock("@/lib/api"); vi.doUnmock("@/features/shared/chain"); });
 
@@ -57,11 +57,17 @@ describe("miner accounts", () => {
     expect(empty.buttons.some((b) => /^Stake .* again$/.test(b!))).toBe(true);
     expect((await card({ operator: none })).buttons.some((b) => /again/.test(b!))).toBe(false);
     const active = await card({ state: 1, stake: 10n ** 18n, waiting: 10n ** 18n });
-    expect(active.buttons).toEqual(expect.arrayContaining(["Pay out earnings", "Start unstaking", "Stop the key now"]));
+    expect(active.buttons).toEqual(expect.arrayContaining(["Pay out earnings", "Leave and take the stake back", "Stop the key now"]));
     expect(active.buttons).not.toContain("Withdraw stake");
     expect((await card({ state: 2, withdrawableAt: 2_000 })).buttons).not.toContain("Withdraw stake");
     expect((await card({ state: 2, withdrawableAt: 900 })).buttons).toContain("Withdraw stake");
-    expect((await card({ state: 2, withdrawableAt: 900, activeWork: 1n })).buttons).not.toContain("Withdraw stake");
+    expect((await card({ state: 2, withdrawableAt: 1_001 })).buttons).toContain("Withdraw stake"); // the page's clock can be a little behind
+    for (const open of [{ activeWork: 1n }, { frozen: true }]) {
+      const { html, buttons } = await card({ state: 2, withdrawableAt: 900, ...open });
+      expect(buttons).not.toContain("Withdraw stake");
+      expect(html).toContain("Not yet");
+      expect(buttons.includes("Give open channels back")).toBe("activeWork" in open);
+    }
     const stopped = await card({ state: 1, operator: none });
     expect(stopped.html).toContain("nobody can answer a dispute");
     expect(stopped.buttons).toContain("Set a mining key");

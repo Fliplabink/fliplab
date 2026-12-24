@@ -1,6 +1,6 @@
 # Disputes
 
-Work can be challenged for {{time:dispute.challengeWindow}} after it is recorded. While a dispute is open, that payment is frozen and the miner cannot withdraw its stake.
+Work can be challenged for {{time:dispute.challengeWindow}} after it is recorded. After that nobody can challenge it any more, so check work you doubt in time. While a dispute is open, that payment is frozen and the miner cannot withdraw its stake.
 
 ## Who can open one
 

@@ -23,7 +23,7 @@ rest, stay in the reserve's epoch budget for later epochs.
 
 Epoch `n` runs from `startTime + n * 1 day` to one day later. A work counts in the epoch in which its outcome became final: the
 latest of its settlement, its challenge deadline and the resolution of its last dispute. While a dispute is open it does not count.
-With a challenge window of 7 days, work is rewarded about a week after it settled.
+With a challenge window of 3 days, work is rewarded about 3 days after it settled.
 
 Only events below the indexer's confirmation depth are used, so a short reorg cannot change an epoch that was already computed.
 

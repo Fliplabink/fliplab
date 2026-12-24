@@ -9,6 +9,7 @@ const deployment = JSON.parse(process.env.NEXT_PUBLIC_DEPLOYMENT || "{}");
 const sized: Record<string, string> = deployment.sized ?? {};
 /** 7200 -> "2 hours". */
 export function duration(s: number): string {
+  if (s === 0) return "no time";
   for (const [size, name] of [[86400, "day"], [3600, "hour"], [60, "minute"]] as const)
     if (s % size === 0 && (s !== 86400 || size === 3600)) return `${s / size} ${name}${s === size ? "" : "s"}`;
   return `${s} seconds`;

@@ -15,15 +15,15 @@ internet: customers' requests come through the marketplace's server.
 | | |
 |---|---|
 | The machine | You pay the owner of the machine for every hour, whether customers come or not |
-| Stake, in $FLIP | The page says how much. You get it back when you leave, 10 days after you ask. A miner that is proven to cheat loses all of it |
+| Stake, in $FLIP | The page says how much. You get it back when you leave: at once if there is no paid job from the last 3 days, no unfinished work and no open dispute, otherwise as soon as that is over. A miner that is proven to cheat loses all of it |
 | Fees, in ETH on Robinhood Chain | 0.0001 ETH at the start. Registering takes less than a tenth of it, the rest lasts for weeks. The page says when it runs low |
 
-Miners are paid by customers only: 85% of what a customer pays. **Without customers a miner earns nothing.** Pay arrives about a week after a job ends.
+Miners are paid by customers only: 85% of what a customer pays. **Without customers a miner earns nothing.** Pay arrives about 3 days after a job ends.
 
 ## What to rent
 
 The same as for the [GPU test](gpu-test.md): **one** RTX 3090, CUDA **13.0 or higher**, **40 GB** of disk or more, **on-demand**, an image with **Jupyter**.
-This time the machine has to stay rented for as long as you want to mine, and for about a week after that.
+This time the machine has to stay rented for as long as you want to mine, and until its last jobs are settled, about 3 days after that.
 
 ## On a phone
 
@@ -41,7 +41,7 @@ Do this only when no job is open any more, because the records of old jobs stay 
 
 Open `fliplab-miner-LEAVE.ipynb`, which the miner has put next to it, and choose **Run All Cells**. The miner takes no new customers. The page says when
 the machine can be destroyed. **Do not destroy it before that:** a miner that cannot answer a question about its work is treated as a cheat and can lose its stake.
-The stake is free after 10 days. Import the key into your wallet app and take it out on the site's miner page. If the miner still runs then, it does that by itself.
+The stake is free at once if there is no paid job from the last 3 days, no unfinished work and no open dispute, otherwise as soon as that is over. Import the key into your wallet app and take it out on the site's miner page. If the miner still runs then, it does that by itself.
 
 ## What it does
 

@@ -191,6 +191,29 @@ contract MinerRegistryTest is CoreBase {
         assertTrue(mr.servesModel(miner, MODEL));
     }
 
+    function test_withoutADelayTheStakeIsFreeAtOnceUnlessWorkIsOpen() public {
+        MinerRegistry.Params memory p = minerParams();
+        p.unstakeDelay = 0;
+        vm.prank(gov);
+        mr.setParams(p);
+        bytes32 id = accepted(100e18);
+        vm.startPrank(miner);
+        mr.requestUnstake();
+        vm.expectRevert(abi.encodeWithSelector(MinerRegistry.OpenWorkRemaining.selector, 1));
+        mr.withdrawStake();
+        vm.stopPrank();
+        vm.warp(T0 + 10 days);
+        se.timeout(id);
+        vm.startPrank(miner);
+        mr.withdrawStake();
+        mr.register("https://again.example", models1(), Tier.SOFT, 0, STAKE - 1_000e18); // a little was lost for the late job
+        uint256 before = token.balanceOf(miner);
+        mr.requestUnstake();
+        mr.withdrawStake(); // same second
+        assertEq(token.balanceOf(miner) - before, STAKE - 1_000e18);
+        vm.stopPrank();
+    }
+
     function test_withdraw_blocked_by_work_dispute_suspension() public {
         bytes32 id = accepted(100e18);
         vm.prank(miner);

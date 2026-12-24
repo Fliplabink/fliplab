@@ -53,7 +53,8 @@ contract MinerRegistry is IMinerRegistry, Wired, Bounded, ReentrancyGuard {
     uint256 public constant CAPACITY_BOND_UPPER = 1_000_000e18;
     uint256 public constant EXPOSURE_BPS_LOWER = 100;
     uint256 public constant EXPOSURE_BPS_UPPER = 10_000;
-    uint256 public constant UNSTAKE_DELAY_LOWER = 9 days;
+    /// @dev Zero is safe: `withdrawStake` also needs every recorded job past its challenge window and no open dispute.
+    uint256 public constant UNSTAKE_DELAY_LOWER = 0;
     uint256 public constant UNSTAKE_DELAY_UPPER = 60 days;
     uint256 public constant LIVENESS_BPS_UPPER = 500;
 
