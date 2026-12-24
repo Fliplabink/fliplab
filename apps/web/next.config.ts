@@ -97,6 +97,9 @@ const config: NextConfig = {
   eslint: { ignoreDuringBuilds: true },
   // Side builds share one tsconfig; types are checked with `pnpm typecheck` there.
   typescript: { ignoreBuildErrors: distDir !== ".next" },
+  async redirects() {
+    return [{ source: "/tflip", destination: "/points", permanent: false }];
+  },
   async headers() {
     return [
       {

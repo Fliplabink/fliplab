@@ -13,7 +13,7 @@ export function duration(s: number): string {
   return `${s} seconds`;
 }
 /**
- * Fills {{name}}, {{chain}} (where the marketplace runs), {{own}} (our own chain), {{ticker}}, {{cli}} and
+ * Fills {{name}}, {{chain}} (where the marketplace runs), {{own}} (our own chain), {{ticker}}, {{early}} (the test token of early miners), {{cli}} and
  * {{tokens|pct|time|num:path.in.params}} in a docs page. An unknown name fails the build. Text between {{#own}} and {{/own}}
  * is for our own chain only, text between {{#rh}} and {{/rh}} for the time before it.
  */
@@ -24,6 +24,7 @@ export function fillDoc(source: string, own = onOwnChain): string {
     if (key === "chain") return own ? `${brand.name} Chain` : "Robinhood Chain";
     if (key === "own") return `${brand.name} Chain`;
     if (key === "ticker") return brand.token.ticker;
+    if (key === "early") return brand.token.early;
     if (key === "cli") return brand.cli.command;
     const [kind, ref = ""] = key.split(":");
     const v = !own && sized[ref] !== undefined ? BigInt(sized[ref]) : pick(ref, own ? ownParams : params);

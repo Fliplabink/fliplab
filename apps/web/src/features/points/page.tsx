@@ -3,6 +3,9 @@ import { AddressLink, EmptyState, PageHeader, Panel, Table, Td, Th } from "@/com
 import { Load, TextLink } from "@/features/shared/bits";
 import { apiUrl, useApi } from "@/lib/api";
 import { formatInt } from "@/lib/format";
+import { brand } from "@/config/brand";
+
+const t = brand.token.early;
 
 type Overview = {
   start: number; end: number; days: number; finishedDays: number; final: boolean; roundsPerDay: number; pointsPerDay: string; mostPerMinerAndDay: string; given: string;
@@ -18,8 +21,8 @@ export function PointsPage() {
   const q = useApi<Overview>("/points", { base, refetchInterval: 60_000 });
   return (
     <>
-      <PageHeader title="Points for early miners" description="Test questions for miners while there are few customers. Each reply is checked. Points are not a token: they cannot be sent, sold or exchanged today." actions={<TextLink href="/whitepaper">Read the rules</TextLink>} />
-      <Load q={q} lines={6} title="The points could not be loaded">
+      <PageHeader title={`Mine ${t}`} description={`Early miners earn ${t} for test questions while there are few customers. Each reply is checked. ${t} is a test token: it cannot be sent, sold or exchanged today.`} actions={<TextLink href="/whitepaper">Read the rules</TextLink>} />
+      <Load q={q} lines={6} title="The balances could not be loaded">
         {(o) => (
           <div className="grid gap-6">
             <Panel>
@@ -27,18 +30,18 @@ export function PointsPage() {
                 {([
                   ["Programme", `${day(o.start)} to ${day(o.end - 1)}`],
                   ["Days finished", `${o.finishedDays} of ${o.days}`],
-                  ["Points given", o.given],
+                  [`${t} mined`, o.given],
                   ["Limits for each day", `${o.pointsPerDay} in total, ${o.mostPerMinerAndDay} for each miner`],
                 ] as const).map(([name, value]) => <div key={name}><dt className="text-sm text-muted">{name}</dt><dd className="mt-1 tnum">{value}</dd></div>)}
               </dl>
-              <p className="mt-5 text-sm text-muted">One point is meant to become one coin in the first block of our own network. That network does not exist yet and has no date. If it never starts, points are worth nothing.</p>
+              <p className="mt-5 text-sm text-muted">One {t} is meant to become one coin in the first block of our own network. That network does not exist yet and has no date. If it never starts, {t} is worth nothing. Our server keeps the balances for now. There is no token contract yet.</p>
             </Panel>
             <Panel flush>
               {o.miners.length ? (
-                <Table caption="Points by miner" head={<><Th>Miner</Th><Th num>Checks passed</Th><Th num>Points</Th></>}>
+                <Table caption={`${t} by miner`} head={<><Th>Miner</Th><Th num>Checks passed</Th><Th num>{t}</Th></>}>
                   {o.miners.map((m) => <tr key={m.miner}><Td><AddressLink address={m.miner} internal={`/miners/${m.miner}`} /></Td><Td num>{formatInt(m.passed)}</Td><Td num>{m.points}</Td></tr>)}
                 </Table>
-              ) : <EmptyState title="No points yet">Points appear here after the first day with a passed check. A day ends at midnight UTC.</EmptyState>}
+              ) : <EmptyState title={`No ${t} mined yet`}>Balances appear here after the first day with a passed check. A day ends at midnight UTC.</EmptyState>}
             </Panel>
             {o.models.length > 0 && (
               <Panel flush>

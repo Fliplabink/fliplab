@@ -1,4 +1,5 @@
 "use client";
+import { brand } from "@/config/brand";
 import { useMemo, useState } from "react";
 import type { MinerSummary } from "@infer/protocol";
 import { AddressLink, Chip, DemoBadge, EmptyState, Field, Input, LinkButton, PageHeader, Panel, Select, Table, Td, Th, TimeAgo } from "@/components/ui";
@@ -34,7 +35,7 @@ export function MinersPage() {
   }, [q.data, text, sort, demo]);
   return (
     <>
-      <PageHeader title="Miners" description="Who serves which weights, at what price, and with how much stake behind it. Work is spot-checked, not checked in full." actions={<>{env.points && <LinkButton href="/points" variant="secondary">Points</LinkButton>}<LinkButton href="/miner" variant="secondary">Run a miner</LinkButton></>} />
+      <PageHeader title="Miners" description="Who serves which weights, at what price, and with how much stake behind it. Work is spot-checked, not checked in full." actions={<>{env.points && <LinkButton href="/points" variant="secondary">Mine {brand.token.early}</LinkButton>}<LinkButton href="/miner" variant="secondary">Run a miner</LinkButton></>} />
       <Panel flush>
         <div className="grid items-end gap-4 border-b border-line p-4 sm:grid-cols-[minmax(0,1fr)_14rem_auto] sm:p-5">
           <Field label="Find by model or address"><Input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Model name or 0x…" /></Field>

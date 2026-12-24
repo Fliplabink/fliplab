@@ -5,6 +5,7 @@ export const brand = {
     name: "Fliplab",
     symbol: "FLIP",
     ticker: "$FLIP",
+    early: "tFLIP", // what early miners mine before our own network starts
     decimals: 18,
     address: "", // filled from deployments/<chainId>.json at build
   },

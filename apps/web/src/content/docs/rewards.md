@@ -10,7 +10,7 @@ Miners are paid by their customers for now. Daily rewards start later, on {{own}
 {{#rh}}
 > **No daily rewards on Robinhood Chain.** The token has a fixed supply there, so rewards could only come from tokens somebody puts into the reserve. The project does not plan to do that. The reserve is empty, and staking in the pool pays nothing.
 
-Work done now earns {{pct:split.minerBps}} of what the customer pays. It does not count towards later rewards. Miners can also collect [points](/points) for 30 days from 24 December 2026. The [whitepaper](/whitepaper) has the rules.
+Work done now earns {{pct:split.minerBps}} of what the customer pays. It does not count towards later rewards. Miners can also mine [{{early}}](/points) for 30 days from 24 December 2026. The [whitepaper](/whitepaper) has the rules.
 
 {{own}} is not running yet and has no date. The rest of this page describes the reserve contract, which is the same in both places.
 {{/rh}}
